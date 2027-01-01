@@ -51,7 +51,7 @@ import { skyTorn } from './clues/skyTorn.js';
 import { pickedBones } from './clues/pickedBones.js';
 import { coldBurn } from './clues/coldBurn.js';
 import { scorchedRoom } from './clues/scorchedRoom.js';
-import { runningEngine } from './clues/runningEngine.js';
+import { heapedEngine } from './clues/heapedEngine.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -293,7 +293,7 @@ export const CLUES = {
   coldBurn, scorchedRoom,
 
   // SM A Dismantled Engine: a car with nothing under its hood, and all that was there set out in rows in front of it, running. Beat: it stops dead, and catches again.
-  runningEngine,
+  heapedEngine,
 
   // VN A Wall of Missing Posters: dozens of faces going back decades, the newest still wet with paste. Beat: the
   // newest one's corner peels and lifts, and it glistens.

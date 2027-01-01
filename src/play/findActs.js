@@ -688,18 +688,17 @@ function findBurn(kit) {
   function behind(k) { return { at: blend([0.05, 0.95, 0.65], [0.12, 0.98, 0.5], k), from: blend([2.1, 1.35, 2.5], [1.85, 1.35, 2.15], k) }; }
 }
 
-// A Dismantled Engine: over the side of a car that is running, with the light: nothing in it. It is beside them, on the ground, in rows.
-// They go down to it, and put a hand out to a piston; and it stops, all of it, and the lamps with it. They wait. It catches, hard.
+// A Dismantled Engine: over the side of a car with its lamps on, with the light: nothing in it. It is beside them, in heaps. Their light
+// goes from one to the next: like with like. They go down to the pistons and put a hand out; the top one slides, and the hand comes back wet.
 function findEngine(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3();
   const on = ([a, r, y], v) => v.set(stop.x - r, y, a + stop.z), blend = (A, B, k) => A.map((x, i) => x + (B[i] - x) * k);
   // Where they go down to it: [right, along] of the clue.
   const DOWN = [0.36, 0.0], dx = stop.x - DOWN[0], dz = DOWN[1] + stop.z;
-  let beat = null, idle = null;
-  Object.assign(show, { beat: 0, zoom: 1, run: 1, lamps: 0.9 });
+  let beat = null;
+  Object.assign(show, { beat: 0, zoom: 1, slip: 0, lamps: 0.9 });
   return (dt, t) => {
     if (kit.leading) {
-      idle ??= kit.sustain('engine-idle', { gain: 0.7 });
       const k = clamp(t / (out.lead ?? leadOf(kit.sight, kit.short())));
       come(kit, t); torch(on(show.bay, beam), 0, 0.75 * k); show.light(show.bay[1], show.bay[0], 0.7 * k, 0.7); show.dim = 0.2;
       Object.assign(show.close, { at: [-1.65, 0.95, -0.8], from: blend([0.25, 1.65, 2.85], [0.2, 1.6, 2.6], k) }); show.closeTall = { at: [-0.7, 0.95, -0.8], from: [1.0, 1.7, 3.1] };
@@ -709,26 +708,24 @@ function findEngine(kit) {
     const go = over(t, ev.turn, ev.face + 0.15), off = 0.5 * over(t, ev.up, ev.up + 0.45);
     kit.place(dz * go, 0, -Math.PI / 2 * over(t, ev.turn, ev.face), true, dx * go + off);
     kit.once('look', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
-    kit.once('still', () => { idle?.stop(0.08); kit.sound('engine-stop', { gain: 0.8 }); });
-    kit.once('catch', () => { kit.sound('engine-catch', { gain: 1 }); });
-    kit.once('up', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
-    if (t > kit.len() - 0.4) { beat?.stop(0.4); idle?.stop(0.4); }
-    // It stops, and the lamps go out; it catches, and they blaze; and it settles.
-    const dead = over(t, ev.still, ev.still + 0.16) * (1 - over(t, ev.catch, ev.catch + 0.08)), hard = t > ev.catch ? Math.exp(-(t - ev.catch) * 1.25) : 0;
-    show.run = (1 - dead) * (1 + 1.5 * hard); show.lamps = (1 - dead) * (0.9 + 1.1 * hard);
-    // The light: about the bay; over the rows, from the near end to the far; on what they put a hand to; and, from back there, on the block.
-    const sweep = over(t, ev.rows, ev.kneel), block = over(t, ev.up + 0.2, ev.block), poke = Math.sin(t * 4.2) * 0.28 * (1 - over(t, ev.look, ev.turn));
-    on([show.bay[0], show.bay[1] + poke, show.bay[2]], beam).lerp(on(show.bolts, to), over(t, ev.turn + 0.1, ev.face)).lerp(on(show.block, to), 0.8 * sweep * (1 - over(t, ev.kneel, ev.kneel + 0.3)));
-    beam.lerp(on(show.row, to), over(t, ev.kneel - 0.1, ev.still - 0.1)).lerp(on(show.block, to), block);
+    kit.once('slip', () => { kit.sound('parts-slide', { gain: 0.9 }); });
+    kit.once('wet', () => { kit.sound('atk-gasp', { gain: 0.6 }); });
+    if (t > kit.len() - 0.4) beat?.stop(0.4);
+    show.slip = over(t, ev.slip, ev.slip + 0.5); show.lamps = show.failing(t - ev.look);
+    // The light: about the bay; over the heaps, one after another; on the pistons; and, from back there, on the block, and what has come out of it.
+    const poke = Math.sin(t * 4.2) * 0.28 * (1 - over(t, ev.look, ev.turn)), block = over(t, ev.up + 0.3, ev.block);
+    on([show.bay[0], show.bay[1] + poke, show.bay[2]], beam);
+    show.heaps.forEach((h, i) => beam.lerp(on(h, to), over(t, ev.turn + 0.15 + i * 0.36, ev.turn + 0.4 + i * 0.36)));
+    beam.lerp(on(show.pistons, to), over(t, ev.kneel - 0.1, ev.slip - 0.15)).lerp(on(show.block, to), block);
     torch(beam, 0, 1, 0.55);
-    show.light(beam.z - stop.z, stop.x - beam.x, 0.85 - 0.3 * Math.max(block, 0), 0.6); show.dim = 0.3 + 0.25 * dead;
+    show.light(beam.z - stop.z, stop.x - beam.x, 0.85 - 0.2 * block, 0.7); show.dim = 0.25;
     kit.lit(0xffb765, 0.014 * show.lamps * over(t, ev.turn, ev.face));
-    // In from across the bay, on their face; over the rows, as they turn to them; down by the hand; and in on the block, to end.
+    // In from across the bay, on their face; over the heaps, as they turn to them; down by the hand; and in on the block, to end.
     const c = show.close, tall = show.closeTall = { at: null, from: null };
     if (t < ev.turn) { const k = over(t, 0, ev.turn); c.at = [-0.78, 1.02, -0.7]; c.from = blend([0.52, 1.58, -2.8], [0.45, 1.5, -2.62], k); tall.at = [-0.38, 1.0, -0.4]; tall.from = [0.5, 1.6, -2.85]; return; }
-    const near = over(t, ev.kneel - 0.1, ev.still) * (1 - over(t, ev.catch, ev.up + 0.35)), push = over(t, ev.block - 0.25, kit.len() + 0.1);
-    c.at = blend(blend([0.8, 0.72, -0.55], [0.72, 0.5, -0.05], near), [1.3, 0.58, -1.3], push);
-    c.from = blend(blend([3.15, 1.75, 1.75], [2.3, 1.08, 1.55], near), [2.4, 1.3, 0.15], push);
+    const near = over(t, ev.kneel - 0.1, ev.slip) * (1 - over(t, ev.slip + 0.15, ev.wet + 0.1)), push = over(t, ev.block - 0.25, kit.len() + 0.1);
+    c.at = blend(blend([0.98, 0.5, -0.3], [0.78, 0.5, 0.0], near), [1.4, 0.3, -1.2], push);
+    c.from = blend(blend([3.2, 2.1, 2.2], [2.3, 1.25, 1.6], near), [2.0, 1.05, 0.3], push);
     tall.at = c.at; tall.from = c.from;
   };
 }

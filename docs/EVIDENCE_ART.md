@@ -620,21 +620,22 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Finding it** (`findBurn`, clip `Find_Burn`, 7.5 s): they come up behind somebody sitting in a chair, smoke going up as from a cigarette; put a
   hand on its back, and lean over. From in front: nobody. They start back; their light falls on the feet; the embers brighten; in on the feet. Sound: `ember-breath`.
 
-### SM A Dismantled Engine · `runningEngine` · 4 sets
-*Taken apart bolt by bolt and laid out in neat rows. It's still running, slick with something that isn't oil.*
-- **Fits:** the Gremlin and its Swarm (they take machines apart, and machines mind them); the Clockwork Golem (something that looks to see how
-  works go together, and sets them going); the Pishtaco (what comes up in the cylinders is red, with fat in it: it sells its victims' fat to grease engines).
+### SM A Dismantled Engine · `heapedEngine` · 4 sets
+*Torn out of a car and heaped by kind: pistons with pistons, belts with belts, bolts with bolts. All of it is slick with something that isn't oil.*
+- **Fits:** the Gremlin and its Swarm (they take machines apart because they can't leave them alone); the Clockwork Golem (something that looks to
+  see what is in there); the Pishtaco (what has come out of the cylinders is red, with fat in it: it sells its victims' fat to grease engines).
 - **Place:** a street (`machine`). Along the road, its tail where the road goes on (`tail` in `discoveries.js`).
 - **How did it get there?** It was in the car. The car is the point: its hood is up, its lamps are on, and its bay is empty.
-- **Picture** (`clues/runningEngine.js`): a small car, dull green going to rust, at the kerb. In front of it, on its own cover, all that was under the
-  hood, by size: the block on two timbers with its cylinders open, fan and belt going; head and valve cover; air cleaner, carburettor, dynamo,
-  filters; six pistons, a stain under each; ten valves; nine bolts. A red slick, marbled pale, comes over the block and runs down between the rows.
-- **Traps:** a red car (the designer has had enough of that one); parts strewn about (here the order is the horror); chrome all over, which reads as plastic;
-  purple slick (keep the sky's shine off it). No tools, no tracks, no hand.
-- **Wrong detail / beat:** it runs, and the pistons on the ground keep time with the fan. Every 15 s it stops dead, lamps and all, for 2 s; then it catches again, hard.
-- **Finding it** (`findEngine`, clip `Find_Engine`, 7.5 s): they come to a car that is running and lean in over its side with the light: there is no
-  engine in it. Their head comes round to the sound. They go down by the rows and put a hand out to a piston, and all of it stops; then it catches by
-  itself, the lamps blaze, and they are up and back. In on the open block. Sounds: `engine-idle`, `engine-stop`, `engine-catch`, `heartbeat`, `atk-gasp`.
+- **Why heaps** (the designer, 2027-01-01): neat rows are how a mechanic thinks; this tinkers "out of instinct, not education and organization". Like
+  goes with like, flung down any way round. **And it doesn't run.**
+- **Picture** (`clues/heapedEngine.js`): a small car, dull green going to rust, at the kerb; in its bay only the battery. On the road before it, the block on
+  its side, six open cylinders, red and pale fat out of them; then the heaps: nine pistons, the head and covers, the pulleys and gears, the belts, twelve bolts,
+  nine valves. Black under each, and smears where they were dragged from the car.
+- **Traps:** rows, a cloth, equal spacing (somebody tidy did it); a red car; oil that shines blue. No tools, no tracks, no hand.
+- **Wrong detail / beat:** the sorting. Every 13 s the battery fails: the lamps brown, stutter, and come back. Nothing else moves.
+- **Finding it** (`findEngine`, clip `Find_Engine`, 7.5 s): they lean in over the side of the car with the light: there is no engine in it. They turn; the
+  light goes from heap to heap. They go down and put a hand out to the pistons; the top one slides, they snatch the hand back, and their palm is wet.
+  Up and away from it, the light on the block, and in on that. Sounds: `parts-slide`, `heartbeat`, `atk-gasp`.
 
 ### VN A Wall of Missing Posters · `missingPosters` · 4 sets
 *Dozens of faces going back decades. The newest is still wet with paste.*

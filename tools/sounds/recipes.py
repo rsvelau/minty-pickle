@@ -452,20 +452,11 @@ def _():                             # embers drawing: a low rush of air into th
     d = 1.9; up = curve(d, (0, 0), (.55, 1), (.8, .8), (1.5, .12), (d, 0)); m = Mix(2.1).put(bp(noise(d), 140, 620) * up, 0, .8).put(bp(noise(d), 1400, 4200) * up ** 2, 0, .12)
     m.put(grains(1.8, 110, lambda: grit(1400, 7500), lambda t: np.interp(t, (0, .5, .9, 1.8), (.15, 1, .6, .05))), .02, .9)
     return body(m.put(thump(62, .5, .2), .3, .4).mono, t60=.3, wet=.12)
-def _slop(d, hz, g):               # thick wet stuff lifted and let down, `hz` times a second
-    x = bp(noise(d), 180, 900) * np.maximum(0, np.sin(2 * np.pi * hz * T(d))) ** 3 * (1 + .5 * wander(d, 6)); return x * g
-@sound('engine-idle', -23, 1, .02, kbps=40)
-def _():                             # an old engine with its top off: slow, uneven, and wet
-    d = 6.2; rpm = 520 * (1 + .1 * wander(d, 1.2)); e = engine(d, rpm, curve(d, (0, .6), (d, .6)), .35)
-    return body(Mix(d).put(e, 0, 1).put(_slop(d, 3.1, .5), 0, .5).mono, t60=.3, wet=.1)
-@sound('engine-stop', -22, 1, .02, kbps=40)
-def _():                             # it stops: two late strokes, a clank, and a drip's worth of quiet
-    d = .8; e = engine(.34, curve(.34, (0, 420), (.34, 130)), curve(.34, (0, 1), (.34, .4)), .2)
-    return body(Mix(d).put(e, 0, 1).put(metal(410, .3, .06, 9, 2.6, .0004), .3, .35).put(thump(70, .2, .05), .3, .8).mono, t60=.35, wet=.14)
-@sound('engine-catch', -15, 1, .02, kbps=48)
-def _():                             # it catches by itself: a roar, and down to what it was
-    d = 2.6; e = engine(d, curve(d, (0, 700), (.18, 3300), (.55, 2500), (1.3, 1000), (d, 560)), curve(d, (0, .8), (.12, 1.5), (.7, 1.1), (1.6, .7), (d, .5)), .25)
-    return room(Mix(d).put(e, 0, 1).put(_slop(d, 5, .6) * curve(d, (0, 1), (d, .4)), 0, .5).put(metal(300, .5, .09, 10, 2.9, .0004), .01, .4).mono, .5, .1, bright=2800)
+@sound('parts-slide', -20, 1, .03, kbps=56)
+def _():                             # a heap of greasy iron gives: a scrape, four knocks going down it, and one on the road
+    m = Mix(.95).put(bp(noise(.4), 700, 3200) * curve(.4, (0, 0), (.08, 1), (.4, 0)), 0, .16)
+    for at, f, g in ((.05, 820, .5), (.15, 1150, .4), (.24, 690, .6), (.34, 1400, .3), (.5, 540, 1)): m.put(metal(f, .22, .035, 9, 2.8, .0003), at, g)
+    return body(m.put(thump(95, .15, .03), .5, .6).mono, t60=.35, wet=.14)
 @sound('light-on', -24, 1, .03)
 def _():                             # the switch of a heavy flashlight
     return body(Mix(.3).put(wood(1500, .03, .01, .001), 0, .8).put(wood(2300, .025, .01, .001), .045, .5).mono, t60=.1, wet=.05)
@@ -510,7 +501,7 @@ def _():
     return room(m.b, 2.2, .3, bright=3000)
 
 # --- the night around it (loops are crossed over at the ends; src/app/sound.js plays the short ones now and then) ---
-@sound('thunder', -20, 3, .08, True, kbps=80)
+@sound('thunder', -20, 3, .08, True)
 def _():
     d = 5.5; m = Mix(6)
     for _i in range(9): m.put(lp(noise(1.8), r(90, 330)) * hit_env(1.8, r(.02, .3), r(.2, .6)), abs(r(-.4, 2.8)), r(.4, 1.2), r(-.7, .7))

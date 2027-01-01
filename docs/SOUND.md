@@ -97,7 +97,7 @@ Keep the total for all sounds under 4 MB (3.5 MB now; `tests/sound.test.js`): th
 | `blood-drip` | sfx | Blood With No Body being found: one drop coming down in the pool, and on the back of a hand |
 | `bone-tick` | sfx | Bones Picked Clean being found: one bone settling against the next, as the skull at the top of the heap rocks |
 | `ember-breath` | sfx | Spontaneous Combustion and Scorched Room being found: the embers brighten as at a breath, and sink |
-| `engine-idle`, `engine-stop`, `engine-catch` | sfx | A Dismantled Engine being found: running with its top off, wet; it stops dead; it catches by itself |
+| `parts-slide` | sfx | A Dismantled Engine being found: the top of a heap of greasy iron gives, and knocks its way down |
 | `rag-curl`, `roof-groan` | sfx | Torn Open From Above being found: the scrap closing on their fingers; a broken beam easing overhead, and the air over the hole |
 | `roots-creep`, `light-on` | sfx | Roots Grown Overnight being found: the roots pushing on a few centimetres; their flashlight switched on |
 | `soil-press`, `soil-gives` | sfx | Coffin Under the Floorboards being found: a hand at the edge; the board under it gives, and the earth runs in after it |

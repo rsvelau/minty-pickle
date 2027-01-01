@@ -1,61 +1,66 @@
-// SM A Dismantled Engine (2027-01-01). A car at the kerb, its hood up, its lamps on, and nothing under the hood: a bare bay, cut hoses
-// hanging. In front of it, on the car's own cover, is all that was in there: the block up on two timbers, its head off; and the rest by
-// size, in rows: head and valve cover; air cleaner, carburettor, dynamo, filter; six pistons; ten valves; nine bolts. It is running.
-// The fan goes round, and the pistons, on the ground, keep time with it; what comes up in the open cylinders is red, with fat in it.
-// Beat: every 15 s it stops dead, lamps and all; then catches again, hard, and settles.
-// (No tools by it, no tracks, no hand: only the order it is in. Nothing here says who wants an engine out, or what it runs on.)
+// SM A Dismantled Engine (2027-01-01). A car at the kerb, its hood up, its lamps failing, and nothing under the hood but the battery: a bare bay,
+// cut hoses hanging. All that was in there has been dragged out on to the road and heaped by kind: pistons with pistons, belts with
+// belts, bolts with bolts. (The designer: whatever did it tinkers out of instinct, not education: no rows, no cloth, nothing square,
+// and nothing running.) The block lies on its side by itself, and what has come out of its cylinders is red, with fat in it.
+// Beat: every 13 s the battery fails: the lamps brown, stutter, and come back. (No tools by it, no tracks, no hand.)
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin, bakeRelief, reliefGeometry, reliefMaterial } from './relief.js';
 
-const TAU = Math.PI * 2, EVERY = 15;
+const TAU = Math.PI * 2, EVERY = 13;
 const CAR = -1.6;                                 // the middle of the car, across the road; its nose is at x = 0.35, its tail at -3.4
-const BLOCK = [1.42, -1.5], TOP = 0.62;             // the block: its middle, and the height of its open face
-const CLOTH = { x: 1.48, z: -0.5, w: 0.86, d: 1.72 };       // the cover: its middle, half its sides
-const ROWS = { head: -0.66, parts: -0.3, pistons: 0.1, valves: 0.52, bolts: 0.86 };
+const BLOCK = [1.5, -1.5];                         // the block, on its side: its middle
+// The heaps: where each is, and how wide.
+const HEAPS = { pistons: [0.98, 0.18, 0.25], plates: [0.92, -0.66, 0.3], discs: [2.05, -0.42, 0.17], belts: [1.56, -0.22, 0.28], bolts: [1.86, 0.4, 0.15], valves: [1.3, 0.94, 0.15] };
 const lerp3 = (a, b, t) => { const k = clamp01(t); return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; };
 // What each thing is made of (the shader's numbers).
-const PAINT = 0, GLASS = 1, CHROME = 2, RUBBER = 3, IRON = 4, ALLOY = 5, LAMP = 6, RED = 7, DARK = 8, WOOD = 9, GRILLE = 10, TAIL = 11;
+const PAINT = 0, GLASS = 1, CHROME = 2, RUBBER = 3, IRON = 4, ALLOY = 5, LAMP = 6, RED = 7, DARK = 8, GRILLE = 10, TAIL = 11;
 
-// --- the ground: the cover, creased as it was folded, and what runs out from under the block over it and on to the road ----------
-const CANVAS = lin('#a2967a'), DIRT = lin('#3f3728'), DEEP = lin('#250403'), THIN = lin('#5d100a'), FAT = lin('#a98d6c'), OIL = lin('#1d1712');
+// --- the ground: black where each heap has bled, smears where it was all dragged from the car, and the red, out of the block ----------
+const DEEP = lin('#250403'), THIN = lin('#5d100a'), FAT = lin('#a98d6c'), OIL = lin('#0b0907'), OILED = lin('#1d1712');
 const W = 2.3, D = 4.1, MID = [1.5, -0.42];
-const clothIn = (x, z) => Math.min(CLOTH.w - Math.abs(x - CLOTH.x) + 0.03 * (fbm(z * 2.2, 3, 2) - 0.5), CLOTH.d - Math.abs(z - CLOTH.z) + 0.05 * (fbm(x * 2.2, 8, 2) - 0.5));
 function slick(x, z) {        // how far inside it, metres
-  const w = 0.3 * (fbm(x * 2.6 + 4, z * 2.6, 3) - 0.5), pool = 0.46 - Math.hypot((x - BLOCK[0]) * 0.82, (z - BLOCK[1] - 0.05) * 0.78);
-  // (Runnels of it: one off down the road, one that gets in among the rows, and gives out.)
-  const way = 1.62 + 0.3 * (fbm(z * 1.7, 20, 3) - 0.5) * 2 + 0.12 * z, one = 0.075 - 0.07 * step(-0.6, 0.5, z) + 0.09 * (fbm(x * 6, z * 6 + 30, 2) - 0.5) - Math.abs(x - way), two = 0.09 - 0.05 * (x - 1.5) + 0.1 * (fbm(x * 5, z * 5 + 50, 2) - 0.5) - Math.abs(z + 1.28 - 0.3 * (fbm(x * 2.2, 40, 2) - 0.5) - 0.18 * (x - 1.5));
-  return Math.max(pool + w, Math.min(one, z + 1.5, 0.45 - z), Math.min(two, x - 1.5, 2.62 - x));
+  const w = 0.3 * (fbm(x * 2.6 + 4, z * 2.6, 3) - 0.5), pool = 0.42 - Math.hypot((x - 1.5) * 0.7, (z + 1.08) * 1.15);
+  const way = 1.5 + 0.34 * (fbm(z * 1.7, 20, 3) - 0.5) * 2, one = 0.08 - 0.07 * step(-0.7, 0.6, z) + 0.1 * (fbm(x * 6, z * 6 + 30, 2) - 0.5) - Math.abs(x - way);
+  return Math.max(pool + w, Math.min(one, z + 1.2, 0.62 - z));
 }
-function ground(x0, z0) {
-  const x = x0 + MID[0], z = z0 + MID[1], c = clothIn(x, z), s = slick(x, z), on = c > 0 ? 1 : 0;
-  const fold = (v) => Math.exp(-((((v + 50) % 0.43) - 0.215) ** 2) * 9000), crease = Math.max(fold(x - CLOTH.x + 0.215), fold(z - CLOTH.z));
-  const rumple = Math.abs(fbm(x * 3.1 + 2 * noise(z * 1.5, 4), z * 3.1, 3) - 0.5), h = on * (0.012 + 0.008 * crease + 0.05 * Math.max(0, 0.16 - rumple) + 0.012 * step(0.1, 0, c)) + step(0, 0.05, s) * 0.006;
-  return { h, c, s, on, crease, a: Math.max(on ? 1 : 0, step(-0.012, 0.015, s)) };
-}
-function look(x0, z0, p, dent) {
-  const x = x0 + MID[0], z = z0 + MID[1], grime = fbm(x * 2.1 + 9, z * 2.1, 4);
-  let c = lerp3(CANVAS, DIRT, 0.02 + 0.6 * step(0.48, 0.8, grime) + 0.3 * step(0.04, 0, p.c) + 0.3 * p.crease);
-  c = c.map((v) => v * (0.9 + 0.16 * noise(x * 210, z * 210)) * (1 - 0.6 * clamp01(dent * 60)) * (1 + 7 * clamp01(-dent)));
-  if (p.c > 0.016 && p.c < 0.022) c = lerp3(c, DIRT, 0.7);       // (its hem)
-  // Under each row, what has come off it.
-  for (const [k, at, x1, gap, r, n] of [['o', ROWS.head, 1.08, 0.8, 0.2, 2], ['o', ROWS.parts, 0.86, 0.29, 0.13, 5], ['r', ROWS.pistons, 0.81, 0.262, 0.14, 6], ['o', ROWS.valves, 0.77, 0.158, 0.05, 10], ['o', ROWS.bolts, 0.79, 0.172, 0.045, 9]]) {
-    const i = Math.max(0, Math.min(n - 1, Math.round((x - x1) / gap))), d = Math.hypot((x - x1 - i * gap) / (k === 'o' && n === 2 ? 2 : 1), (z - at) * (k === 'r' ? 0.62 : 1)) / r + 1.1 * (fbm(x * 8 + i * 3, z * 8, 3) - 0.5);
-    if (p.on && d < 1.1) c = lerp3(c, k === 'r' ? lerp3(DEEP, THIN, d) : OIL, (k === 'r' ? 0.9 : 0.72) * step(1.1, 0.45, d));
+function oil(x, z) {          // 0..1
+  let o = 0;
+  for (const [hx, hz, r] of Object.values(HEAPS)) {
+    const d = Math.hypot(x - hx, z - hz) / (r * 1.1 + 0.08) + 1.3 * (fbm(x * 5 + hx * 9, z * 5, 3) - 0.5); o = Math.max(o, step(1.1, 0.6, d));
+    // (Dragged here: from the nose of the car, thin and broken.)
+    const ax = 0.5, az = CAR + 0.4, dx = hx - ax, dz = hz - az, l = Math.hypot(dx, dz), u = ((x - ax) * dx + (z - az) * dz) / l, v = ((x - ax) * dz - (z - az) * dx) / l + 0.07 * Math.sin(u * 4 + hx * 7);
+    if (u > 0 && u < l) o = Math.max(o, 0.75 * step(0.1, 0.03, Math.abs(v)) * step(0.42, 0.6, fbm(u * 2.2 + hz * 5, v * 46, 3)));
   }
-  const wet = step(-0.004, 0.012, p.s);
+  return o;
+}
+function ground(x0, z0) { const x = x0 + MID[0], z = z0 + MID[1], s = slick(x, z), o = oil(x, z), edge = Math.min(W / 2 - Math.abs(x0), D / 2 - Math.abs(z0)); return { h: 0.003 + step(0, 0.05, s) * 0.006, s, o, a: Math.max(step(-0.012, 0.015, s), 0.9 * o) * step(0, 0.08, edge) }; }
+function look(x0, z0, p) {
+  const x = x0 + MID[0], z = z0 + MID[1], wet = step(-0.004, 0.012, p.s), grit = noise(x * 120, z * 120);
+  let c = lerp3(OILED, OIL, p.o).map((v) => v * (0.8 + 0.4 * grit));
+  // Round the pistons it is the other stuff that has come off.
+  const near = Math.hypot(x - HEAPS.pistons[0], z - HEAPS.pistons[1]) / 0.5; c = lerp3(c, lerp3(DEEP, THIN, near), 0.85 * step(1.1, 0.6, near));
   if (wet > 0) {
-    const fat = step(0.64, 0.7, fbm(x * 19 + 3 * fbm(z * 6, x * 6, 2), z * 30, 3)) * step(0.03, 0.1, p.s), red = lerp3(THIN, DEEP, step(0.0, 0.07, p.s));
-    c = lerp3(c, lerp3(red, FAT, 0.75 * fat), wet);
+    const fat = step(0.64, 0.7, fbm(x * 19 + 3 * fbm(z * 6, x * 6, 2), z * 30, 3)) * step(0.03, 0.1, p.s);
+    c = lerp3(c, lerp3(lerp3(THIN, DEEP, step(0.0, 0.07, p.s)), FAT, 0.7 * fat), wet);
   }
-  return { c, wet: Math.max(0.7 * wet, 0.05), a: p.a };
+  return { c, wet: Math.max(0.7 * wet, 0.06 * p.o), a: p.a };
 }
 
-// --- the car and the engine: one mesh. aMat what it is, aOwn where it is, aMove [how, how far, when], aPin what it goes round ------
+// --- the car and the engine: one mesh. aMat what it is, aOwn where it is, aMove [does it slide, how far down, when], aPin and which way ------
 function build() {
   const pos = [], nor = [], mats = [], move = [], pin = [], A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3();
   let mat = PAINT, mv = [0, 0, 0], pv = [0, 0];
   const as = (m, how = [0, 0, 0], round = [0, 0]) => { mat = m; mv = how; pv = round; };
   const vert = (p, n) => { pos.push(...p); nor.push(n.x, n.y, n.z); mats.push(mat); move.push(...mv); pin.push(...pv); };
+  // Whatever `fn` makes, made about 0 and then set down `at`, turned.
+  const E = new THREE.Euler(), M = new THREE.Matrix4(), V = new THREE.Vector3();
+  const set = (at, [rx, ry, rz], fn) => {
+    const from = pos.length; fn(); M.makeRotationFromEuler(E.set(rx, ry, rz, 'YXZ'));
+    for (let i = from; i < pos.length; i += 3) { V.fromArray(pos, i).applyMatrix4(M); pos[i] = V.x + at[0]; pos[i + 1] = Math.max(0.004, V.y + at[1]); pos[i + 2] = V.z + at[2]; V.fromArray(nor, i).applyMatrix4(M).toArray(nor, i); }
+  };
+  let seed = 77; const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed % 10007) / 10007 * (b - a); };
+  // A heap: so many to a layer, flung down any way round; each layer higher, and nearer the middle.
+  const heap = ([x, z, r], layers, lift, tip, fn) => { let n = 0; layers.forEach((many, l) => { for (let i = 0; i < many; i++, n++) { const a = (i + rnd(-0.3, 0.3)) / many * TAU + l, q = many === 1 ? 0.1 : (1 - l / layers.length) * rnd(0.55, 1); set([x + Math.cos(a) * r * q, lift * (l + 0.5) + rnd(0, 0.3) * lift, z + Math.sin(a) * r * q], [rnd(-tip, tip), rnd(0, TAU), rnd(-tip, tip)], () => fn(n, l)); } }); };
   // A flat piece through its corners, in order; `out`: roughly the way it faces.
   const face = (pts, out) => {
     N.copy(A.set(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2])).cross(B.set(pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2])).normalize();
@@ -128,40 +133,39 @@ function build() {
     }
   }
 
-  // The engine, on two timbers: wider at the foot. Everything of it shakes (1). Its open face is up, its fan toward the road.
-  const [bx, bz] = BLOCK, L = 0.43;
-  as(WOOD); for (const z of [-0.28, 0.28]) block([bx, 0.055, bz + z], 0.66, 0.09, 0.11);
-  const shake = [1, 0, 0], cut = [[-0.2, 0.1], [-0.25, 0.27], [-0.17, 0.35], [-0.17, TOP], [0.17, TOP], [0.17, 0.35], [0.25, 0.27], [0.2, 0.1]];
-  as(IRON, shake);
-  for (let i = 0; i < 7; i++) { const [x0, y0] = cut[i], [x1, y1] = cut[i + 1]; face([[bx + x0, y0, bz - L], [bx + x0, y0, bz + L], [bx + x1, y1, bz + L], [bx + x1, y1, bz - L]], [y1 - y0 || 0, i === 3 ? 1 : 0, 0].map((v, k) => (k ? v : i < 3 ? -1 : i > 3 ? 1 : 0))); }
-  for (const s of [-1, 1]) for (const [a, b, c, d] of [[0, 1, 6, 7], [1, 2, 5, 6], [2, 3, 4, 5]]) face([a, b, c, d].map((i) => [bx + cut[i][0], cut[i][1], bz + s * L]), [0, 0, s]);
-  // Six cylinders: a collar each, and what is in them, going up and down (2).
-  for (let i = 0; i < 6; i++) {
-    const z = bz - 0.345 + i * 0.138, when = [0, 4, 2, 5, 1, 3][i] / 6;
-    as(ALLOY, shake); round([bx, TOP, z], 'y', [[0, 0.064], [0.03, 0.062], [0.03, 0.052]], 7, '');
-    as(RED, [2, 0.022, when]); round([bx, TOP + 0.014, z], 'y', [[0, 0.056]], 7);
-  }
-  as(ALLOY, shake); block([bx, 0.36, bz + L + 0.02], 0.3, 0.46, 0.04, { top: 0.9 }); block([bx + 0.24, 0.4, bz + 0.26], 0.13, 0.13, 0.2, { no: '' });
-  // Its pulleys and its fan go round (3); the belt over them.
-  const zf = bz + L + 0.05, W3 = [[0, 0.22, 0.1, 1], [0, 0.5, 0.075, 1.33], [0.24, 0.41, 0.05, 2]];
-  for (const [x, y, r, k] of W3) { as(CHROME, [3, k, 0], [bx + x, y]); round([bx + x, y, zf], 'z', [[0, r], [0.035, r]], 9); }
-  as(RUBBER, shake); { const T = [[-0.1, 0.2], [-0.078, 0.5], [0, 0.58], [0.07, 0.55], [0.28, 0.44], [0.285, 0.38], [0.06, 0.13], [-0.06, 0.13]]; T.forEach(([x, y], i) => { const [x1, y1] = T[(i + 1) % T.length]; face([[bx + x, y, zf + 0.006], [bx + x1, y1, zf + 0.006], [bx + x1, y1, zf + 0.03], [bx + x, y, zf + 0.03]], [x + x1 - 0.1, y + y1 - 0.7, 0]); }); }
-  as(ALLOY, [3, 1.33, 0], [bx, 0.5]); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, P = (r, w, dz) => [bx + Math.cos(a + w) * r, 0.5 + Math.sin(a + w) * r, zf + 0.06 + dz]; face([P(0.05, -0.3, 0), P(0.05, 0.3, 0.02), P(0.25, 0.2, 0.045), P(0.25, -0.2, -0.01)], [0, 0, 1]); }
+  // (The battery is still in: that is what the lamps are living on.)
+  as(RUBBER); block([-0.05, 0.5, CAR + 0.42], 0.17, 0.2, 0.24); as(CHROME); for (const z of [0.35, 0.49]) block([-0.05, 0.615, CAR + z], 0.035, 0.03, 0.035);
 
-  // The rows. On the cover, each thing square to the next, the biggest first. They tremble (4); the pistons go to and fro (5).
-  const y = 0.02, rest = (i) => [4, 0.004, i * 0.37];
-  as(IRON, rest(1)); block([1.08, y + 0.06, ROWS.head], 0.74, 0.12, 0.2); as(CHROME, rest(1)); for (let i = 0; i < 6; i++) face([[0.77 + i * 0.123, y + 0.0805, ROWS.head + 0.103], [0.83 + i * 0.123, y + 0.0805, ROWS.head + 0.103], [0.83 + i * 0.123, y + 0.03, ROWS.head + 0.103], [0.77 + i * 0.123, y + 0.03, ROWS.head + 0.103]], [0, 0, 1]);
-  as(PAINT, rest(2)); block([1.88, y + 0.05, ROWS.head], 0.66, 0.1, 0.17, { top: 0.86 });
-  as(ALLOY, rest(3)); round([0.86, y, ROWS.parts], 'y', [[0, 0.16], [0.075, 0.16], [0.085, 0.13]], 8); as(DARK, rest(3)); round([0.86, y + 0.086, ROWS.parts], 'y', [[0, 0.05]], 7);
-  as(ALLOY, rest(4)); block([1.19, y + 0.05, ROWS.parts], 0.15, 0.1, 0.13); round([1.19, y + 0.1, ROWS.parts], 'y', [[0, 0.055], [0.05, 0.062]], 8);
-  as(IRON, rest(5)); round([1.4, y + 0.07, ROWS.parts], 'x', [[0, 0.07], [0.19, 0.07]], 9, 'both'); as(CHROME, rest(5)); round([1.6, y + 0.07, ROWS.parts], 'x', [[0, 0.045], [0.025, 0.045]], 8);
-  as(PAINT, rest(6)); round([1.78, y, ROWS.parts], 'y', [[0, 0.05], [0.14, 0.05]], 9); as(RUBBER, rest(7)); round([2.02, y, ROWS.parts], 'y', [[0, 0.055], [0.06, 0.055], [0.1, 0.03]], 8);
-  for (let i = 0; i < 6; i++) {
-    const x = 0.81 + i * 0.262, z = ROWS.pistons, when = [0, 4, 2, 5, 1, 3][i] / 6;
-    as(ALLOY, [5, 0.045, when]); round([x, y + 0.058, z - 0.04], 'z', [[0, 0.057], [-0.11, 0.057]], 6); as(IRON, [5, 0.045, when]); block([x, y + 0.035, z + 0.06], 0.035, 0.03, 0.2); round([x, y + 0.015, z + 0.18], 'y', [[0, 0.046], [0.035, 0.046]], 7); as(DARK, [5, 0.045, when]); round([x, y + 0.052, z + 0.18], 'y', [[0, 0.027]], 5);
+  // The block, on its side where it was let go: its cylinders face the road, and are open.
+  const L = 0.43, cut = [[-0.2, 0.1], [-0.25, 0.27], [-0.17, 0.35], [-0.17, 0.62], [0.17, 0.62], [0.17, 0.35], [0.25, 0.27], [0.2, 0.1]];
+  const q = (i, c) => [c, 0.235 + cut[i][0], cut[i][1] - 0.36];
+  set([BLOCK[0], 0, BLOCK[1]], [0.1, -0.16, 0.03], () => {
+    as(IRON); for (let i = 0; i < 7; i++) face([q(i, -L), q(i, L), q(i + 1, L), q(i + 1, -L)], i === 3 ? [0, 0, 1] : [0, i < 3 ? -1 : 1, 0]);
+    for (const e of [-1, 1]) for (const f of [[0, 1, 6, 7], [1, 2, 5, 6], [2, 3, 4, 5]]) face(f.map((i) => q(i, e * L)), [e, 0, 0]);
+    for (let i = 0; i < 6; i++) { const x = -0.345 + i * 0.138; as(ALLOY); round([x, 0.235, 0.262], 'z', [[0, 0.064], [0.02, 0.061]], 7, ''); as(RED); round([x, 0.235, 0.265], 'z', [[0, 0.061]], 7); }
+  });
+
+  // Pistons, rods and all. The last of them, on top, is the one that slides.
+  heap(HEAPS.pistons, [5, 3, 1], 0.105, 0.5, (i) => {
+    const how = i === 8 ? [1, 0.2, 0] : i === 7 ? [1, 0.07, 0.25] : [0, 0, 0], way = i === 8 ? [0.1, 0.42] : [-0.16, 0.1];
+    as(ALLOY, how, way); round([0, 0, -0.03], 'z', [[0, 0.06], [-0.11, 0.06]], 6, 'both'); as(IRON, how, way); block([0, 0, 0.07], 0.035, 0.03, 0.2); round([0, -0.018, 0.19], 'y', [[0, 0.046], [0.036, 0.046]], 6); as(DARK, how, way); round([0, 0.02, 0.19], 'y', [[0, 0.026]], 5);
+  });
+  // What is flat: the head, its cover, the pan, one against another.
+  const [px, pz] = HEAPS.plates;
+  set([px, 0.1, pz], [0.15, 0.5, 0.05], () => { as(IRON); block([0, 0, 0], 0.72, 0.12, 0.2, { no: '' }); as(DARK); for (let i = 0; i < 6; i++) { const x = -0.3 + i * 0.12; face([[x - 0.035, -0.035, 0.1025], [x + 0.035, -0.035, 0.1025], [x + 0.035, 0.03, 0.1025], [x - 0.035, 0.03, 0.1025]], [0, 0, 1]); } });
+  set([px + 0.03, 0.22, pz + 0.03], [-0.35, -0.5, 0.22], () => { as(PAINT); block([0, 0, 0], 0.62, 0.09, 0.17, { top: 0.86, no: '' }); });
+  set([px - 0.1, 0.3, pz - 0.02], [0.5, 1.5, -0.2], () => { as(IRON); block([0, 0, 0], 0.44, 0.07, 0.22, { top: 1.15, no: '' }); });
+  // What is round and flat: pulleys, gears, the clutch.
+  heap(HEAPS.discs, [4, 2, 1], 0.06, 0.5, (i) => { const r = [0.15, 0.09, 0.12, 0.075, 0.11, 0.07, 0.085][i]; as(i % 2 ? IRON : ALLOY); round([0, -0.02, 0], 'y', [[0, r], [0.04, r]], 7, 'both'); as(DARK); round([0, 0.022, 0], 'y', [[0, r * 0.35]], 5); });
+  // What is long and soft: belts and hoses, in a tangle.
+  const [tx, tz, tr] = HEAPS.belts; as(RUBBER);
+  for (let b = 0; b < 4; b++) {
+    const cx = tx + rnd(-0.1, 0.1), cz = tz + rnd(-0.1, 0.1), r = tr * rnd(0.55, 0.95), n = 10, at = (i) => { const a = i / n * TAU, k = r * (1 + 0.35 * Math.sin(a * 2 + b * 2)); return [cx + Math.cos(a) * k, 0.045 + b * 0.04 + 0.022 * (1 + Math.sin(a * 2 + b * 1.7)), cz + Math.sin(a) * k * 0.8]; };
+    for (let i = 0; i < n; i++) { const a = at(i), c = at(i + 1), lo = (v) => [v[0], Math.max(0.006, v[1] - 0.042), v[2]]; face([lo(a), lo(c), c, a], [a[0] - cx, 0, a[2] - cz]); if (b > 2) { const wide = (v) => [cx + (v[0] - cx) * 0.84, v[1], cz + (v[2] - cz) * 0.84]; face([a, c, wide(c), wide(a)], [0, 1, 0]); } }
   }
-  for (let i = 0; i < 10; i++) { const x = 0.77 + i * 0.158, z = ROWS.valves; as(ALLOY, rest(i)); round([x, y + 0.03, z - 0.07], 'z', [[0, 0.034], [0.025, 0.008]], 6, ''); round([x, y + 0.03, z - 0.07], 'z', [[0, 0.034]], 6); face([[x - 0.008, y + 0.032, z - 0.05], [x + 0.008, y + 0.032, z - 0.05], [x + 0.008, y + 0.008, z + 0.13], [x - 0.008, y + 0.008, z + 0.13]], [0, 1, 0]); }
-  for (let i = 0; i < 9; i++) { const k = 1 - i * 0.07; as(CHROME, rest(i + 3)); round([0.79 + i * 0.172, y, ROWS.bolts], 'y', [[0, 0.036 * k], [0.03 * k, 0.036 * k]], 6); as(IRON, rest(i + 3)); round([0.79 + i * 0.172, y + 0.03 * k, ROWS.bolts], 'y', [[0, 0.016 * k], [0.09 * k, 0.014 * k]], 3); }
+  // Bolts; and valves. Two of the bolts go too.
+  heap(HEAPS.bolts, [6, 4, 2], 0.05, 1.2, (i) => { const k = [1, 0.8, 1.15, 0.9][i % 4]; as(CHROME); round([0, -0.05, 0], 'y', [[0, 0.04 * k], [0.032, 0.04 * k]], 5); as(IRON); round([0, -0.02, 0], 'y', [[0, 0.017 * k], [0.12 * k, 0.016 * k]], 3); });
+  heap(HEAPS.valves, [6, 3], 0.045, 0.3, () => { as(ALLOY); round([0, 0, -0.1], 'z', [[0, 0.042], [0.03, 0.01]], 5); round([0, 0, -0.1], 'z', [[0, 0.042]], 5); as(CHROME); face([[-0.009, 0.004, -0.08], [0.009, 0.004, -0.08], [0.009, 0.004, 0.14], [-0.009, 0.004, 0.14]], [0, 1, 0]); });
 
   const g = new THREE.BufferGeometry(), put = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s));
   put('position', pos, 3); put('aOwn', [...pos], 3); put('normal', nor, 3); put('aMat', mats, 1); put('aMove', move, 3); put('aPin', pin, 2);
@@ -176,18 +180,11 @@ function metal(u) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 attribute vec3 aOwn, aMove; attribute float aMat; attribute vec2 aPin;
-uniform float uTurn, uRun; varying vec3 vOwn, vFace; varying float vMat;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+uniform float uSlip; varying vec3 vOwn, vFace; varying float vMat;`).replace('#include <begin_vertex>', `#include <begin_vertex>
   vOwn = aOwn; vFace = normal; vMat = aMat;
-  if ( aMove.x > 0.5 ) {
-    float a = uTurn + aMove.z * 6.2832, shiver = sin( uTurn * 3.0 + aMove.z * 9.0 );
-    if ( aMove.x < 3.5 ) transformed += vec3( 0.005 * sin( uTurn * 3.0 ), 0.004 * sin( uTurn * 3.0 + 1.0 ), 0.0 ) * uRun;
-    if ( aMove.x > 1.5 && aMove.x < 2.5 ) transformed.y += aMove.y * sin( a ) * min( uRun, 1.5 ) * 0.6;
-    if ( aMove.x > 2.5 && aMove.x < 3.5 ) { float s = sin( - uTurn * aMove.y ), c = cos( uTurn * aMove.y ); vec2 o = aOwn.xy - aPin; transformed.xy += vec2( c * o.x - s * o.y, s * o.x + c * o.y ) - o; }
-    if ( aMove.x > 3.5 && aMove.x < 4.5 ) transformed.xz += aMove.y * vec2( shiver, 0.6 * sin( uTurn * 3.0 + aMove.z * 5.0 ) ) * uRun;
-    if ( aMove.x > 4.5 ) transformed.z += aMove.y * ( 1.0 + sin( a ) ) * min( uRun, 1.3 );
-  }`);
+  if ( aMove.x > 0.5 ) { float s = clamp( ( uSlip - aMove.z ) / ( 1.0 - aMove.z ), 0.0, 1.0 ); s = s * s * ( 3.0 - 2.0 * s ); transformed += vec3( aPin.x * s, - aMove.y * s * s + 0.03 * sin( s * 3.1416 ), aPin.y * s ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform vec3 uSpot; uniform float uBase, uLamps, uTurn; varying vec3 vOwn, vFace; varying float vMat; float gloss;
+uniform vec3 uSpot; uniform float uBase, uLamps; varying vec3 vOwn, vFace; varying float vMat; float gloss;
 ${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec3 p = vOwn, c; float rough = 0.6 * n3( p * 5.0 ) + 0.4 * n3( p * 17.0 ), fine = n3( p * 70.0 ); gloss = 0.1;
@@ -208,17 +205,15 @@ ${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
     else if ( m == 4 ) { c = mix( vec3( 0.085, 0.082, 0.078 ), vec3( 0.13, 0.065, 0.035 ), smoothstep( 0.45, 0.75, rough ) ) * ( 0.75 + 0.5 * fine ); gloss = 0.4; }
     else if ( m == 5 ) { c = mix( vec3( 0.12, 0.118, 0.11 ), vec3( 0.045, 0.036, 0.028 ), 0.85 * smoothstep( 0.4, 0.8, rough ) ) * ( 0.84 + 0.24 * n3( p * vec3( 90.0, 14.0, 90.0 ) ) ); gloss = 0.8; }
     else if ( m == 6 ) { c = vec3( 0.5, 0.46, 0.34 ); gloss = 1.0; }
-    else if ( m == 7 ) { c = mix( vec3( 0.1, 0.008, 0.006 ), vec3( 0.28, 0.17, 0.115 ), 0.8 * smoothstep( 0.6, 0.72, n3( p * 38.0 + vec3( 0.0, uTurn * 0.05, 0.0 ) ) ) ); gloss = 2.2; }
+    else if ( m == 7 ) { c = mix( vec3( 0.1, 0.008, 0.006 ), vec3( 0.28, 0.17, 0.115 ), 0.8 * smoothstep( 0.6, 0.72, n3( p * 38.0 + vec3( 0.0 ) ) ) ); gloss = 2.2; }
     else if ( m == 8 ) { c = vec3( 0.03, 0.028, 0.025 ) * ( 0.5 + rough ); c = mix( c, vec3( 0.075, 0.035, 0.018 ), 0.6 * smoothstep( 0.5, 0.75, rough ) ); }
-    else if ( m == 9 ) c = mix( vec3( 0.16, 0.105, 0.06 ), vec3( 0.06, 0.04, 0.025 ), n3( p * vec3( 9.0, 60.0, 60.0 ) ) );
     else if ( m == 10 ) { c = mix( vec3( 0.012 ), vec3( 0.3, 0.3, 0.28 ), step( 0.62, fract( p.y * 32.0 ) ) ); gloss = 0.7; }
     else { c = vec3( 0.17, 0.015, 0.01 ); gloss = 0.8; }
-    // What comes over the top of the cylinders runs down the block.
-    if ( ( m == 4 || m == 5 ) && abs( p.z + 1.5 ) < 0.52 && p.y > 0.08 && p.x > 1.1 && p.x < 1.75 ) {
-      float side = abs( vFace.x ) > 0.5 ? p.z : p.x, run = n3( vec3( side * 26.0, p.y * 1.4, 2.0 ) ) + 0.35 * n3( vec3( side * 60.0, p.y * 3.0, 7.0 ) );
-      float red = abs( vFace.y ) > 0.9 ? smoothstep( 0.35, 0.5, rough + 0.1 ) : smoothstep( 0.66, 0.74, run * ( 0.5 + 0.8 * p.y ) );
-      c = mix( c, mix( vec3( 0.06, 0.006, 0.005 ), vec3( 0.2, 0.125, 0.085 ), 0.5 * smoothstep( 0.66, 0.78, n3( p * 30.0 ) ) ), red ); gloss = mix( gloss, 2.0, red );
-    }
+    // What has come out of the cylinders, down the face of the block; and what is on the pistons.
+    float red = 0.0;
+    if ( ( m == 4 || m == 5 ) && p.x > 1.0 && p.x < 2.0 && p.z < -1.1 && p.z > -1.85 ) red = vFace.z > 0.7 ? smoothstep( 0.52, 0.62, n3( vec3( p.x * 24.0, p.y * 2.0, 2.0 ) ) * 0.7 + 0.5 * smoothstep( 0.34, 0.08, p.y ) ) : smoothstep( 0.62, 0.7, rough );
+    else if ( ( m == 4 || m == 5 ) && length( p.xz - vec2( 0.98, 0.2 ) ) < 0.6 ) red = smoothstep( 0.5, 0.6, n3( p * 11.0 + 4.0 ) );
+    c = mix( c, mix( vec3( 0.075, 0.006, 0.005 ), vec3( 0.2, 0.125, 0.085 ), 0.5 * smoothstep( 0.68, 0.8, n3( p * 30.0 ) ) ), red ); gloss = mix( gloss, 1.6, red );
     diffuseColor.rgb = c;
   }`).replace('#include <specularmap_fragment>', 'float specularStrength = gloss;').replace('#include <emissivemap_fragment>', `
   vec2 off = vOwn.xz - uSpot.xy; vec3 up = normalize( vFace );
@@ -250,32 +245,32 @@ function beams(u) {
   return { g, mat };
 }
 
-export const runningEngine = {
+export const heapedEngine = {
   full: true,
   along: true,      // (the car is parked along the street...)
   tail: true,       // (...its tail, the clue's -x, where the road goes on)
   clears: () => [[-2.9, CAR, 1], [-1.9, CAR, 1], [-0.9, CAR, 1], [0.2, CAR, 1], [1.4, -1.5, 1], [1.4, -0.4, 1], [1.4, 0.7, 0.9]],
   paint() {},
   prop(k, P, c) {
-    const baked = k.bake('runningEngine', () => bakeRelief({ w: W, d: D, px: 286, sample: ground, surface: look })), base = k.ground(reliefMaterial(baked, { shine: 0.9, lift: 0.3 })), b = base.userData.beat;
-    const g0 = reliefGeometry(baked, { nx: 7, nz: 11, sample: ground, alpha: (x, z) => ground(x, z).a }); g0.translate(MID[0], 0, MID[1]); k.lay(P, g0, base).receiveShadow = true;
-    const u = { uTurn: { value: 0 }, uRun: { value: 1 }, uLamps: { value: 1 }, uSpot: { value: new THREE.Vector3() }, uBase: { value: 1 } };
+    const baked = k.bake('heapedEngine', () => bakeRelief({ w: W, d: D, px: 286, sample: ground, surface: look })), base = k.ground(reliefMaterial(baked, { shine: 0.9, lift: 0.3 })), b = base.userData.beat;
+    const g0 = reliefGeometry(baked, { nx: 5, nz: 8, sample: ground, alpha: (x, z) => ground(x, z).a }); g0.translate(MID[0], 0, MID[1]); k.lay(P, g0, base).receiveShadow = true;
+    const u = { uSlip: { value: 0 }, uLamps: { value: 1 }, uSpot: { value: new THREE.Vector3() }, uBase: { value: 1 } };
     const all = k.lay(P, build(), k.ground(metal(u))); all.castShadow = all.receiveShadow = true;
     const shine = beams(u), glow = k.lay(P, shine.g, k.ground(shine.mat)); glow.renderOrder = 6;
     // (For whoever finds it: along is ahead of them, right to their right. They come over the road to the side of it, by the open hood.)
-    const spot = (x, z, y) => [-z, x, y];
-    const show = c.show = { beat: null, frame: 'trail', way: Math.PI / 2, prints: [[0.72, -0.16]], zoom: 0, run: 1, lamps: 1, bay: spot(-0.3, CAR + 0.05, 0.4), row: spot(1.4, ROWS.pistons, 0.06), bolts: spot(0.95, ROWS.bolts, 0.05), block: spot(BLOCK[0], BLOCK[1], TOP), close: { at: [0, 0, 0], from: [0, 0, 0] },
+    const spot = (x, z, y) => [-z, x, y], on = (h, y) => spot(HEAPS[h][0], HEAPS[h][1], y);
+    const show = c.show = { beat: null, frame: 'trail', way: Math.PI / 2, prints: [[0.72, -0.16]], zoom: 0, slip: 0,
+      // The battery failing, `s` seconds into it: they brown, stutter, and come back.
+      failing: (s) => 0.9 - (s > 0 && s < 2.6 ? step(0, 0.5, s) * step(2.6, 2.1, s) * (0.62 + 0.25 * (noise(s * 9, 3) > 0.55 ? 1 : 0)) : 0),
+      lamps: 1, bay: spot(-0.3, CAR + 0.05, 0.4), heaps: [on('plates', 0.2), on('discs', 0.08), on('bolts', 0.06)], pistons: on('pistons', 0.15), block: spot(1.5, -1.25, 0.2), close: { at: [0, 0, 0], from: [0, 0, 0] },
       light(along, right, a, lit) { u.uSpot.value.set(right, -along, 0.95 * a); u.uBase.value = lit; b.uTorch.value.set(right - MID[0], -along - MID[1], 0.6 * a); b.uLamp.value.set(0, 0.45, 0.9); b.uLift.value = 0.3 * lit; } };
-    let was = null;
     return (t) => {
-      const dt = was === null ? 0 : Math.max(0, Math.min(0.1, t - was)); was = t;
-      let run = show.run, lamps = show.lamps;
+      let lamps = show.lamps;
       if (show.beat === null) {
-        const s = t % EVERY - 9, out = step(0, 0.25, s) * (s < 2 ? 1 : 0), go = s > 2 ? Math.exp(-(s - 2) * 1.3) : 0;
-        run = (1 - out) * (1 + 1.3 * go); lamps = (1 - out) * (0.85 + 0.9 * go);
+        lamps = show.failing(t % EVERY - 9);
         u.uSpot.value.set(0, 0, 0); u.uBase.value = 1; b.uTorch.value.set(0.2, -0.6, 0.12 * lamps); b.uLamp.value.set(-0.6, 0, 0.5); b.uLift.value = 0.3;
       }
-      u.uTurn.value = (u.uTurn.value + dt * 7.5 * run) % (TAU * 300); u.uRun.value = Math.min(1.8, run); u.uLamps.value = lamps * (0.94 + 0.06 * Math.sin(u.uTurn.value * 3));
+      u.uSlip.value = show.slip; u.uLamps.value = lamps;
     };
   },
 };
