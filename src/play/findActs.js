@@ -503,8 +503,8 @@ const mix3 = (a, b, u) => a + (b - a) * u;
 // their hand with it, and the knob goes round. They let go; it runs back in, as far as it was.
 function findHair(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), knob = new THREE.Vector3(), aside = new THREE.Vector3(1.9, 0.5, 0.2), palm = new THREE.Vector3(), deep = stop.z - show.out, x0 = stop.x - show.hand[0];
-  // (What their fingers close on.)
-  const held = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.15, 7), new THREE.MeshLambertMaterial({ color: 0x100d10 }));
+  // (What their fingers close on: never seen, the hair is.)
+  const held = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.15, 7), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   held.visible = false; kit.hold(held, 'R');
   const FLOOR = 0.12;      // (the door is hung from under the floor they stand on)
   let beat = null, dx = 0;
