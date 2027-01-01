@@ -43,13 +43,13 @@ function light(kit, size = 1) {
   };
 }
 
-// Walking in: how far they still have to come, and (along a wall) round to what they face between `turn` and `face`.
+// Walking in: how far they still have to come, and (along a wall, from their left, or `back` along it from their right) round to what they face between `turn` and `face`.
 // Returns how far they are turned.
 function come(kit, t, back = 0) {
   const { sight, ev } = kit, lead = kit.out.lead ?? leadOf(sight, kit.short()), left = kit.leading ? lead * paceOf(sight) * (1 - clamp(t / lead)) : 0;
   if (sight.walk === 'up') { kit.place(-left - back, kit.out.clue.rise?.(kit.out.clue.stop.x, kit.out.clue.stop.z + left + back) ?? 0, 0); return 0; }
-  const turned = -Math.PI / 2 * (1 - (kit.leading ? 0 : over(t, ev.turn, ev.face)));
-  kit.place(-back, 0, turned, true, left);
+  const way = sight.walk === 'back' ? -1 : 1, turned = -way * Math.PI / 2 * (1 - (kit.leading ? 0 : over(t, ev.turn, ev.face)));
+  kit.place(-back, 0, turned, true, way * left);
   return turned;
 }
 
@@ -502,42 +502,44 @@ const mix3 = (a, b, u) => a + (b - a) * u;
 // Long Wet Hair: they take hold of it to clear the knob, and it comes out of the lock, and comes (wetHair.js); it is drawn tight, and
 // their hand with it, and the knob goes round. They let go; it runs back in, as far as it was.
 function findHair(kit) {
-  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3(), palm = new THREE.Vector3(), deep = stop.z - show.out, x0 = stop.x - show.hand[0];
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), knob = new THREE.Vector3(), aside = new THREE.Vector3(1.9, 0.5, 0.2), palm = new THREE.Vector3(), deep = stop.z - show.out, x0 = stop.x - show.hand[0];
   // (What their fingers close on.)
   const held = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.15, 7), new THREE.MeshLambertMaterial({ color: 0x100d10 }));
   held.visible = false; kit.hold(held, 'R');
   const FLOOR = 0.12;      // (the door is hung from under the floor they stand on)
   let beat = null, dx = 0;
   Object.assign(show, { beat: 0, zoom: 0, hold: 0, taut: 0, turn: 0, more: 0 });
+  // They come along the wall, the door at their right shoulder. The room, that they are looking at: the floor of it, and the light going slowly over that.
+  const room = (s) => beam.set(0.5 + 0.35 * Math.sin(s * 1.3), 0.05, -2.1 + 0.3 * Math.sin(s * 0.9 + 1));
   return (dt, t) => {
-    const tug = over(t, ev.tight, ev.tight + 0.14), back = kit.leading ? 0 : 0.34 * over(t, ev.pull + 0.1, ev.more) * (1 - 0.55 * tug) + 0.5 * over(t, ev.let, ev.let + 0.5);
-    come(kit, t, back);
-    if (kit.leading) { torch(null, 0, 0); return; }
+    const back = kit.leading ? 0 : 0.34 * over(t, ev.pull + 0.06, ev.pull + 0.4) + 0.3 * over(t, ev.lit - 0.1, ev.lit + 0.35);
+    const turned = come(kit, t, back);
+    if (kit.leading) { torch(room(t - (out.lead ?? 1.5)), 0, 1); return; }
     // (Each stands where it is the hair that their own hand closes on.)
     if (t > 0.3 && t < ev.pull) { kit.where('R', palm); dx = Math.max(-0.22, Math.min(0.22, dx + (x0 - palm.x) * Math.min(1, dt * 7))); }
-    kit.place(-back, out.clue.rise?.(stop.x, stop.z + back) ?? 0, 0, true, dx);
+    kit.place(-back, out.clue.rise?.(stop.x, stop.z + back) ?? 0, turned, true, dx);
     kit.where('R', palm);
     show.beat = t;
-    kit.once('take', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); kit.sound('atk-press', { gain: 0.25 }); });
-    kit.once('pull', () => { kit.sound('roots-creep', { gain: 0.5, rate: 1.25 }); });
-    kit.once('tight', () => { kit.sound('sheets-shut', { gain: 0.9 }); kit.sound('atk-budge-metal', { gain: 0.6, rate: 0.9 }); });
-    kit.once('again', () => { kit.sound('atk-budge-metal', { gain: 0.7, rate: 0.8 }); });
-    kit.once('let', () => { kit.sound('atk-gasp', { gain: 0.8 }); kit.sound('roots-creep', { gain: 0.6, rate: 1.7 }); });
+    kit.once('take', () => { kit.sound('husk-dent', { gain: 0.5, rate: 1.4 }); });
+    kit.once('pull', () => { kit.sound('atk-gasp', { gain: 0.9 }); kit.sound('roots-creep', { gain: 0.5, rate: 1.7 }); });
+    kit.once('lit', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('shake', () => { kit.sound('rustle', { gain: 0.35, rate: 1.3 }); });
+    kit.once('wipe', () => { kit.sound('rustle', { gain: 0.45, rate: 0.9 }); });
     if (t > kit.len() - 0.4) beat?.stop(0.8);
-    show.hold = over(t, ev.take - 0.05, ev.take + 0.2) * (1 - over(t, ev.let, ev.let + 0.3));
-    held.visible = t > ev.take && t < ev.let;
-    if (t < ev.let + 0.05) show.at = [show.reach + (stop.x - palm.x) * show.side, palm.y + FLOOR, Math.max(0.06, stop.z - palm.z)];
-    show.taut = 0.35 * over(t, ev.take, ev.pull) + 0.65 * over(t, ev.tight - 0.05, ev.tight + 0.06) - over(t, ev.let + 0.5, ev.let + 1);
-    show.more = over(t, ev.pull + 0.15, ev.more) * (1 - 0.35 * over(t, ev.tight, ev.again)) * (1 - over(t, ev.let, ev.let + 0.7));
-    show.turn = 0.55 * tug + 0.6 * over(t, ev.again, ev.again + 0.16) + 0.5 * over(t, ev.let, ev.let + 0.35) - 1.65 * over(t, ev.let + 0.75, ev.let + 1.35);
-    const k = over(t, 0, ev.see), low = over(t, ev.more - 0.25, ev.more + 0.1) * (1 - over(t, ev.tight, ev.tight + 0.2));
-    beam.set(x0, mix3(1.5, show.hand[1] - 0.02, over(t, ev.see, ev.take - 0.1)), deep);
-    beam.lerp(to.set(x0, 0.1, deep - 0.3), low * 0.75);      // (down to what lies at their feet by now)
-    beam.z += back;
-    torch(beam, 0, k);
-    show.light(stop.x - beam.x, beam.y, 0.5 * k * (1 - 0.5 * low));
+    // A handful of it comes away with their hand, and slips out of it.
+    const slip = ev.pull + 0.2;
+    show.hold = over(t, ev.take, ev.pull) * (1 - over(t, slip, slip + 0.3));
+    held.visible = t > ev.take - 0.08 && t < slip;
+    if (t < slip + 0.04) show.at = [show.reach + (stop.x - palm.x) * show.side, palm.y + FLOOR, Math.max(0.06, stop.z - palm.z)];
+    show.taut = 0.7 * over(t, ev.pull, ev.pull + 0.12) * (1 - over(t, slip, slip + 0.3));
+    show.turn = 0.35 * over(t, ev.take, ev.pull) * (1 - over(t, slip, slip + 0.25));
+    const k = over(t, ev.round, ev.lit);
+    // (Round by their left, as they turn: not through them.)
+    knob.set(x0, show.hand[1] - FLOOR, deep + back); room(t).lerp(aside, k); beam.lerp(knob.lerpVectors(aside, knob, k), k);
+    torch(beam, 0, 1);
+    show.light(stop.x - x0, show.hand[1] - 0.02, 0.5 * over(t, ev.lit - 0.12, ev.lit + 0.05));
     show.close.at = [show.hand[0], 0.9, 0.34]; show.close.from = [show.hand[0] - show.side * 1.45, 1.2, 1.1];     // (from the side of its hinges: from the other, the frame is in the way)
-    show.zoom = 0.85 * over(t, ev.see + 0.1, ev.take + 0.2) * (1 - 0.5 * over(t, ev.let, ev.let + 0.5));
+    show.zoom = 0.6 * over(t, 0.1, ev.take) * (1 - 0.65 * over(t, ev.pull, ev.lit)) + 0.5 * over(t, ev.shake - 0.3, kit.len());
     kit.lit(0xd8d4cc, 0.008 * k);
   };
 }

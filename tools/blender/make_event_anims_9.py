@@ -267,14 +267,17 @@ def find_shoe():
 
 
 def find_hair():
-    """The light down the door to the knob. They take hold of what is on it, and draw it off: back, and back, and a step with it. It goes tight, and has their arm straight; they brace; it has them to the door. They let go: away from it, the hand held to them."""
-    s = lambda lean, look, R=None, y=0.02, z=-0.02, k=0.0, L=LIT(0.02, -0.26, 0.42): _shock(stand(lean, look, y=y, z=z, R=R, L=L), k)
-    b = lambda lean, look, R, y=0.0, z=-0.05, k=0.9: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs("L", 24, 22, 5)), L=LIT(0.02, -0.24, 0.44), R=R), k)
-    grip = lambda y, z, x=-0.14: ((x, y, z), (0.5, 0.85, 0.0), (0.1, 0.2, 1), (-1, -0.2, -0.3))
-    return [(0.0, stand(3, (8, 0), L=LOW)), (0.4, s(3, (10, 0))), (0.8, s(8, (18, -4), grip(0.42, 0.92))), (1.1, s(10, (18, -4), grip(0.53, 0.87))), (1.3, s(10, (18, -4), grip(0.53, 0.87))), (1.65, s(4, (16, -4), grip(0.32, 0.98))),
-            (2.05, b(-3, (18, -2), grip(0.24, 1.16, -0.2), 0.05, k=0.3)), (2.4, b(-5, (26, -2), grip(0.22, 1.2, -0.22), 0.06, k=0.4)), (2.7, b(-5, (28, -2), grip(0.23, 1.2, -0.22), 0.06, k=0.4)),
-            (2.85, b(13, (4, 0), grip(0.58, 0.98), -0.04, k=1.2)), (3.15, b(-9, (8, 0), grip(0.5, 1.06), 0.1, -0.09, k=1.2)), (3.4, b(-11, (6, 0), grip(0.49, 1.06), 0.11, -0.1, k=1.2)), (3.55, b(15, (2, 0), grip(0.6, 0.92), -0.06, k=1.3)),
-            (3.8, b(-7, (6, 4), CHEST, 0.02, k=1.2)), (4.2, b(-5, (10, 4), CHEST, k=1.0)), (4.7, b(-2, (14, 2), WARD(0.22, 1.2), k=0.8)), (5.6, b(-1, (12, 0), WARD(0.2, 1.16), k=0.6))]
+    """Side on to the door, which is at their right shoulder (the act turns them): their eyes and their light on the room, over their left, and their right hand out behind it all for the knob. It closes on a handful; and it's back, and so are they, round to the door, with the light on it. They hold the hand off from them, shake it, and wipe it on their leg, and never look away."""
+    ASIDE = lambda dx=0.0, dz=0.0: ((0.44 + dx, 0.24, 1.18 + dz), (1, 0.15, -0.2), (-0.15, 1, 0.1), (0.5, -0.9, -0.7))
+    s = lambda lean, look, R=None, turn=8, L=ASIDE(), y=0.0, k=0.0: _shock(stand(lean, look, turn=turn, y=y, z=-0.02, R=R, L=L), k)
+    b = lambda step, lean, look, R, y=0.0, z=-0.05, k=0.9, L=LIT(0.02, -0.16, 0.4): _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 24, 22, 5)), L=L, R=R), k)
+    grip = lambda x, z, y=0.06: ((x, y, z), (-0.8, 0.55, -0.1), (-0.15, 0.1, 1), (-0.3, -1, -0.3))      # out to their side, palm down over it
+    off = lambda x=-0.16, y=0.46, z=1.12: ((x, y, z), (-0.1, 0.9, 0.1), (0.2, 0.2, -1), (-1, -0.3, -0.6))      # held out from them, palm down
+    leg = lambda z: ((-0.15, 0.2, z), (0.1, 0.2, -1), (0, -1, 0), (-1, -0.2, 0.2))
+    return [(0.0, s(3, (8, 30))), (0.4, s(3, (9, 42), L=ASIDE(0.03))), (0.7, s(3, (8, 46), grip(-0.34, 0.99))), (0.92, s(4, (8, 44), grip(-0.43, 0.95), L=ASIDE(-0.03))), (1.08, s(4, (8, 44), grip(-0.455, 0.885), L=ASIDE(-0.03))), (1.42, s(4, (4, 38), grip(-0.45, 0.885), L=ASIDE(-0.03), k=0.4)),
+            (1.6, b("L", -4, (12, -34), grip(-0.34, 1.12, 0.12), k=1.3, L=ASIDE(0.1, 0.06))), (1.82, b("L", -10, (18, -14), off(-0.22, 0.3, 1.26), k=1.4)), (2.1, b("R", -8, (18, -4), off(), k=1.2)), (2.45, b("L", -6, (16, -4), off(), k=1.1)), (2.9, b("L", -3, (14, -4), off(-0.16, 0.47, 1.1), k=0.9)),
+            (3.05, b("L", -3, (14, -4), off(-0.16, 0.46, 1.22), k=0.9)), (3.17, b("L", -3, (15, -4), off(-0.16, 0.48, 1.0), k=0.9)), (3.3, b("L", -3, (14, -4), off(-0.16, 0.46, 1.2), k=0.9)), (3.42, b("L", -3, (15, -4), off(-0.16, 0.48, 1.0), k=0.9)),
+            (3.8, b("L", -1, (14, -4), leg(0.92), k=0.8)), (4.05, b("L", 0, (14, -4), leg(0.72), k=0.7)), (4.25, b("L", 0, (14, -4), leg(0.9), k=0.7)), (4.5, b("L", 1, (13, -4), leg(0.72), k=0.6)), (5.0, b("L", 3, (12, -4), leg(0.78), k=0.6)), (5.6, b("L", 5, (12, -4), leg(0.78), k=0.5))]
 
 
 def find_mirrors():
@@ -307,7 +310,7 @@ CLIPS = {
     "Find_Soil": (5.7, {"see": 0.15, "kneel": 1.2, "touch": 1.5, "look": 1.8, "gives": 2.62, "back": 2.85, "up": 3.3, "still": 4.0, "short": 3.35}, find_soil),
     "Find_Lights": (5.7, {"see": 0.25, "reach": 0.7, "draw": 1.35, "step": 1.8, "in": 2.1, "out": 2.2, "up": 2.85, "look": 3.6, "short": 3.35}, find_lights),
     "Find_Roots": (5.6, {"on": 0.72, "see": 0.85, "creep1": 1.1, "along": 1.9, "creep2": 2.7, "tip": 3.1, "creep3": 4.2, "short": 3.3}, find_roots),
-    "Find_Hair": (5.6, {"see": 0.4, "take": 1.15, "pull": 1.35, "more": 2.4, "tight": 2.78, "again": 3.45, "let": 3.65, "short": 3.4}, find_hair),
+    "Find_Hair": (5.6, {"turn": 1.42, "face": 1.95, "see": 0.4, "reach": 0.7, "take": 1.1, "pull": 1.42, "round": 1.72, "lit": 2.1, "shake": 2.95, "wipe": 3.8, "short": 3.4}, find_hair),
     "Find_Shoe": (5.8, {"see": 0.2, "kneel": 1.0, "touch": 1.55, "raise": 2.05, "others": 2.45, "back": 3.5, "up": 3.85, "again": 4.25, "bare": 5.3, "short": 3.4}, find_shoe),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),

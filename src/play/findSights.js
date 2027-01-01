@@ -2,7 +2,7 @@
 // 2026-12-30: "every evidence type should have one or more character animations for when they discover it"). Several to a
 // clue are taken in turn. A clue with none yet is simply there.
 //   clip, lead    what they play, and how many seconds of Walk come first ([in full, short])
-//   walk          'along' the wall it's on, from their left; or 'up' to it
+//   walk          'along' the wall it's on, from their left; 'back' along it, from their right; or 'up' to it
 //   gear          an Equipment card whose prop they have in hand (it has to be loaded first)
 //   act           findActs.js; shot: eventSights.js SHOTS
 //   off           metres from it they stop at, nearest first (the first with clear floor to walk in on)
@@ -55,8 +55,8 @@ export const FINDS = {
     what: 'They trudge on in the dark, and put their flashlight on what is ahead: roots, up through the floor. Their light goes out along one of them to its end. It is still growing, a few centimetres at a time' }],
   CH: [{ id: 'shoe', visual: 'childShoe', clip: 'Find_Shoe', lead: [1.7, 0.6], walk: 'up', act: 'findShoe', shot: 'find-shoe', gear: LIGHT, off: [0.58], beside: [0.2], room: [1, 0.6, 0.4, 0.4], words: {},
     what: 'They follow a child\'s tracks, and kneel where they stop: one small shoe, and its laces are still tied. They raise the light, and there are others, old ones, all pointing the same way. They look again, and they are all still standing there' }],
-  HR: [{ id: 'hair', visual: 'wetHair', clip: 'Find_Hair', lead: [1.5, 0.5], walk: 'up', act: 'findHair', shot: 'find-hair', gear: LIGHT, off: [0.6], beside: [0.14], room: [0, 0.8, 0.35, 0.35], words: {},
-    what: 'They take hold of the hair to clear it off the knob, and it comes: out of the lock, arm after arm of it. Then it draws tight, by itself, and the knob turns. They let go, and it runs back in' }],
+  HR: [{ id: 'hair', visual: 'wetHair', clip: 'Find_Hair', lead: [1.5, 0.5], walk: 'back', act: 'findHair', shot: 'find-hair', gear: LIGHT, off: [0.6], beside: [0.14], room: [0, 0.8, 0.4, 0.3], words: {},
+    what: 'They reach for the knob with their eyes and their light on the rest of the room, and close their hand on wet hair. They snatch it back, step away, and put the light on the door' }],
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
     what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is split down the back like a cocoon. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };

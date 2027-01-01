@@ -1709,15 +1709,15 @@ export function createPlay({
   function toFind(w, short) {
     const clue = discoveries.stage(clueOf(w)), a = view.actors[w.seat];
     if (!clue) return false;
-    const full = leadOf(w.sight, short), mid = clue.at(0, clue.show.mid ?? 2), pieces = nearby(piecesNear(mid, m(6)), mid, m(6)), up = w.sight.walk === 'up';
-    // (Up to it they come from behind where they stop; along it, from their left.)
-    const stops = stopsFor(w.sight, clue.show), side = up ? clue.face : clue.face - Math.PI / 2;
+    const full = leadOf(w.sight, short), mid = clue.at(0, clue.show.mid ?? 2), pieces = nearby(piecesNear(mid, m(6)), mid, m(6)), up = w.sight.walk === 'up', from = w.sight.walk === 'back' ? 1 : -1;
+    // (Up to it they come from behind where they stop; along it, from their left, or `back` along it, from their right.)
+    const stops = stopsFor(w.sight, clue.show), side = up ? clue.face : clue.face + from * Math.PI / 2;
     let best = null;
     const there = new Map();
     // (Clear where they stop, and all the way there: looked along from where they set out, for a ray from inside a seat misses it.)
     look: for (const [lead, less] of [[full, 0], [full * 0.55, 0.4], ...(up ? [[full * 0.3, 0.8]] : [])]) for (const s of stops) {
-      const { x, z, worse } = s, far = paceOf(w.sight) * lead, [x0, z0] = up ? [x, z + far] : [x - far, z];
-      if (s.wall !== false && (x0 < -3 || x > 2.9 || z0 > 6.2)) continue;
+      const { x, z, worse } = s, far = paceOf(w.sight) * lead, [x0, z0] = up ? [x, z + far] : [x + from * far, z];
+      if (s.wall !== false && (Math.min(x, x0) < -3 || Math.max(x, x0) > 2.9 || z0 > 6.2)) continue;
       let k = worse + less;
       if (best && k >= best.k) continue;
       if (!there.has(s)) there.set(s, hemmed(clue.at(x, z), clue.face, pieces, w.sight.room ?? [0.45, 0.4, 0.35, 0.35])

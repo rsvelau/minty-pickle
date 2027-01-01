@@ -530,9 +530,11 @@ says why each holder leaves it, so the picture can be checked against every one.
   round the knob, plastered to the wood (up it as well as down), hanging to the floor and lying there in its own water.
   Nobody is on the other side; an open door shows as much.
 - **Wrong detail / beat:** it drips, on a dry night; every 13 s it draws tight by itself, turns the knob, and lets it go.
-- **Finding it** (`findHair`): they take hold of it to clear the knob, and it comes, arm after arm of it, and heaps at their
-  feet. It goes tight, and has their arm straight; the knob turns. They let go, and it runs back in. Filmed from the side of
-  the hinges: from the other, the door's frame hides the lock.
+- **Finding it** (`findHair`; the designer's own, 2027-01-01): they come along the wall with their eyes and their light on the
+  rest of the room, and feel for the knob behind them without looking. Their hand closes on wet hair. They snatch it back,
+  step away, and put the light on the knob; they shake the hand and wipe it on their leg. The hair does nothing of its own
+  here. The light must never cross the door before the grab. Filmed from the side of the hinges: from the other, the door's
+  frame hides the lock.
 - **Leave out:** a comb, a dress, river weed, blood: each is one woman's.
 
 ### PB Blood With No Body · `woundlessBlood` · 5 sets
