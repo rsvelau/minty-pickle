@@ -357,6 +357,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       const { group, anim } = build(d);
       items.push({ key, group, anim, cell: d.cell, trail: d.from >= 0 && d.from !== d.cell ? buildTrail(d.from, d.cell, anim) : null });
     }
+    for (const it of items) if (it.anim.ctx) it.anim.ctx.cut = !!want.get(it.key).cut;      // (the roots, cut down)
     // Several finds on one cell sit side by side, slightly apart.
     const perCell = new Map();
     const perCellCount = new Map();

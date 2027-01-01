@@ -4,7 +4,7 @@
 // own (`show.beat`, seconds into it) does it here when the act says, and stays on the board afterwards.
 import * as THREE from 'three';
 import { fade, halo, softBall } from './softLight.js';
-import { PACE, leadOf } from './findSights.js';
+import { PACE, leadOf, paceOf } from './findSights.js';
 
 const clamp = (u) => Math.min(1, Math.max(0, u));
 const ease = (u) => { const k = clamp(u); return k * k * (3 - 2 * k); };
@@ -24,7 +24,7 @@ function light(kit, size = 1) {
   Object.assign(pool.material, { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -40 });
   lens.scale.multiplyScalar(size);
   kit.root.add(cone, lens, pool);
-  return (at, turn, k, thin = 1) => {      // (`thin`: how much of it hangs in the air)
+  return (at, turn, k, thin = 1, lit = 1) => {      // (`thin`: how much of it hangs in the air; `lit`: 0, it's off)
     kit.where('L', hand);
     way.set(hand.x + Math.sin(turn) * 2.1, 0.05, hand.z + Math.cos(turn) * 2.1);
     if (at) way.lerp(to.copy(at), k);
@@ -38,15 +38,15 @@ function light(kit, size = 1) {
     lens.position.copy(cone.position);
     pool.visible = !!at && at.y < 0.12 && k > 0.01;
     if (pool.visible) { pool.position.set(at.x, 0.03, at.z); pool.rotation.y = Math.atan2(at.x - hand.x, at.z - hand.z); pool.scale.set(1, 1, 1.25); pool.material.opacity = 0.16 * k; }
-    lens.material.opacity = (0.55 + 0.3 * k) * size;
-    cone.material.opacity = (0.06 + 0.12 * k) * thin;
+    lens.material.opacity = (0.55 + 0.3 * k) * size * lit;
+    cone.material.opacity = (0.06 + 0.12 * k) * thin * lit;
   };
 }
 
 // Walking in: how far they still have to come, and (along a wall) round to what they face between `turn` and `face`.
 // Returns how far they are turned.
 function come(kit, t, back = 0) {
-  const { sight, ev } = kit, lead = kit.out.lead ?? leadOf(sight, kit.short()), left = kit.leading ? lead * PACE * (1 - clamp(t / lead)) : 0;
+  const { sight, ev } = kit, lead = kit.out.lead ?? leadOf(sight, kit.short()), left = kit.leading ? lead * paceOf(sight) * (1 - clamp(t / lead)) : 0;
   if (sight.walk === 'up') { kit.place(-left - back, kit.out.clue.rise?.(kit.out.clue.stop.x, kit.out.clue.stop.z + left + back) ?? 0, 0); return 0; }
   const turned = -Math.PI / 2 * (1 - (kit.leading ? 0 : over(t, ev.turn, ev.face)));
   kit.place(-back, 0, turned, true, left);
@@ -431,35 +431,32 @@ function findSoil(kit) {
   };
 }
 
-// Roots Grown Overnight: a strand drawn aside, and a hand falls out; they take hold of it, and it is taken back.
+// Roots Grown Overnight: trudging on in the dark; the light put on, on what is ahead. It goes out along one of them, to its end, which is moving.
 function findRoots(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
-  const on = ([a, r], y, v) => v.set(stop.x - r, y, a + stop.z), [along, high, right] = show.hand;
+  const on = ([a, r, y], v) => v.set(stop.x - r, y, a + stop.z);
   let beat = null;
-  Object.assign(show, { beat: 0, part: 0, pull: -1, open: 0, clench: 0, zoom: 0 });
+  Object.assign(show, { beat: 0, zoom: 0 });
   return (dt, t) => {
     come(kit, t);
-    if (kit.leading) { torch(null, 0, 0); return; }
+    kit.lean(kit.leading ? 0.13 : 0.13 * (1 - over(t, 0, 0.35)));      // (head down, leaning into it)
+    show.dim = kit.leading || t < ev.on ? 0.52 : 0;      // (next to nothing to be seen, till the light is on)
+    if (kit.leading) { torch(null, 0, 0, 0, 0); return; }
     show.beat = t;
-    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
-    kit.once('part', () => { kit.sound('roots-part', { gain: 0.7 }); });
-    kit.once('hand', () => { kit.sound('atk-press', { gain: 0.35, rate: 0.8 }); });
-    kit.once('open', () => { kit.sound('roots-open', { gain: 0.6 }); });
-    kit.once('clench', () => { kit.sound('roots-shut', { gain: 0.95 }); });
-    kit.once('back', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    kit.once('on', () => { kit.sound('light-on', { gain: 0.7 }); });
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.35 }); });
+    for (const k of ['creep1', 'creep2', 'creep3']) kit.once(k, () => { kit.sound('roots-creep', { gain: 0.6 }); });
     if (t > kit.len() - 0.5) beat?.stop(0.8);
-    const fall = Math.max(0, t - ev.hand), gone = over(t, ev.clench, ev.clench + 0.3);
-    show.part = over(t, ev.part, ev.hand) * (1 - over(t, ev.clench, ev.clench + 0.22));
-    // It falls to the end of its arm, and swings there.
-    show.pull = (fall > 0 ? -1 + Math.min(1, (fall / 0.22) ** 2) - 0.12 * Math.sin(Math.min(Math.max(0, fall - 0.22) * 9, Math.PI)) * Math.exp(-fall) : -1) * (1 - gone) + gone;
-    show.open = over(t, ev.open, ev.open + 0.45) * (1 - 0.55 * over(t, ev.still, kit.len()));
-    show.clench = over(t, ev.clench, ev.clench + 0.18) * (1 - 0.65 * over(t, ev.back + 0.3, kit.len()));
-    const k = over(t, 0, ev.see + 0.1);
-    on(show.root, 0.06, beam).lerp(on([along, right], high * 0.9, to), over(t, ev.see, ev.part - 0.1)).lerp(on([along, right], show.top * 0.75, to), 0.7 * over(t, ev.open, ev.clench) * (1 - gone));
-    torch(beam, 0, k, 1 - 0.6 * over(t, ev.part, ev.hand));
-    show.light(beam.z - stop.z, stop.x - beam.x, beam.y, 1.5 * k);
-    show.zoom = over(t, ev.part, ev.hand + 0.3) * (1 - over(t, ev.back, ev.still));
-    kit.lit(0xe0d0b0, 0.005 * k);
+    const lit = t < ev.on ? 0 : 1, far = over(t, ev.along, ev.tip), sway = 0.06 * Math.sin(t * 2.1);
+    on(show.out(0), beam).lerp(on(show.out(far), to), lit);
+    beam.x += sway * (1 - far);
+    torch(beam, 0, lit, 1 - 0.55 * show.zoom, lit);
+    show.light(beam.z - stop.z, stop.x - beam.x, beam.y, (1.8 + 1.6 * show.zoom) * lit);
+    const end = show.out(1), side = Math.sign(end[1]) || 1;
+    // (From past the end of it, low, with them behind it.)
+    show.close.at = [end[1] - 0.6 * side, 0.62, 0.35 - end[0]]; show.close.from = [end[1] + 0.6 * side, 0.95, -1.4 - end[0]];
+    show.zoom = over(t, ev.along + 0.1, ev.tip + 0.4);
+    kit.lit(0xe0d0b0, 0.005 * lit);
   };
 }
 

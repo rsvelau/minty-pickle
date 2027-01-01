@@ -227,9 +227,14 @@ export function revealEvidence(state, board, index, ctx, events) {
   m.found.push(entry);
   if (pond) syncPonds(board, state);
   if (card.kind === 'lair') m.spawnCell = shown; // it will rise here
+  // Roots Grown Overnight (designer, 2027-01-01: "treated in game just like the overgrown brambles event regarding movement
+  // penalties"): the same Hazard, `roots` for what it is called and how it looks (eventPlay.js).
+  const roots = !!(card.kind === 'observation' && OBSERVATIONS[card.code]?.brambles);
+  if (roots) (state.hazards ??= []).push({ id: 'overgrown-brambles', roots: true, cell: shown, by: 'found', seat: pl.seat, waitFor: pl.pos === shown ? pl.seat : null, used: false });
   ctx.log(state, `${pl.name} found evidence at ${label(board, cell, ctx.cellLabel)}: ${evidenceLabel(card.kind, card.code)}` +
     `${card.kind === 'lair' ? ' (the Lair)' : ''}${shown !== cell ? `; the trail leads to ${label(board, shown, ctx.cellLabel)}` : ''}.`);
   if (pond) ctx.log(state, `Deep water covers ${pond.cells.length > 1 ? `${pond.cells.length} spaces` : 'the space'} there: nobody can cross it.`);
+  if (roots) ctx.log(state, 'The roots cover the space: entering it ends your movement. Fire and bladed weapons can cut them down.');
   events.push({ type: 'evidence', seat: pl.seat, cell, shown, kind: card.kind, code: card.code, index, ...(pond ? { pond: entry.pond } : {}) });
   ruleOut(state, pl, ctx, events);
   identify(state, ctx, events);

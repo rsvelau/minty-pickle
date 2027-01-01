@@ -16,7 +16,7 @@ GROUPS = [
  ('On foot', 'footstep splash rustle hide walkie spark'),
  ('Doors, traps, truck', 'door-bash blocked-door door-creak bolt hammer trap crate-drop truck truck-cough scribble'),
  ('The town at night', 'siren rotor alarm far-shot scream voices machine-voice heartbeat thunder'),
- ('Midnight and endings', 'midnight-bell clock-strain clock-strike husk-dent husk-fold mirror-turn mirror-knock frost-spread wardrobe-down soil-press soil-gives roots-part roots-open roots-shut flies-on flies-rise sheets-shut sheets-tear lamp-light lamp-dip lamp-drop night-warning win lose')]
+ ('Midnight and endings', 'midnight-bell clock-strain clock-strike husk-dent husk-fold mirror-turn mirror-knock frost-spread wardrobe-down soil-press soil-gives roots-creep light-on flies-on flies-rise sheets-shut sheets-tear lamp-light lamp-dip lamp-drop night-warning win lose')]
 seen = {n for _, g in GROUPS for n in g.split()}; rest = [n for n in man if n[0] != '_' and n not in seen]
 if rest: GROUPS.append(('Others', ' '.join(rest)))
 os.makedirs(out, exist_ok=True); data = []

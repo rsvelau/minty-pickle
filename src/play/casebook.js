@@ -244,7 +244,7 @@ function mapEffectsHTML() {
   if (sv.live || sv.die) bits.push(`Survivors: <b>${sv.live}</b> lived, <b>${sv.die}</b> died.`);
   if (st.global) bits.push(`Global: <b>${esc(eventCard(st.global.id)?.name ?? '')}</b>.`);
   const hz = (st.hazards ?? []).filter((h) => !h.used);
-  if (hz.length) bits.push(`On the map: ${hz.map((h) => `${esc(eventCard(h.id)?.name ?? EQUIPMENT_BY_ID[h.id]?.name ?? { flood: 'Floodwater', 'live-wire': 'Live Wire' }[h.id] ?? h.id)} at ${placeLabel(h.cell)}${h.by === 'player' ? ' (trap)' : ''}`).join(', ')}.`);
+  if (hz.length) bits.push(`On the map: ${hz.map((h) => `${esc(h.roots ? 'Roots Grown Overnight' : eventCard(h.id)?.name ?? EQUIPMENT_BY_ID[h.id]?.name ?? { flood: 'Floodwater', 'live-wire': 'Live Wire' }[h.id] ?? h.id)} at ${placeLabel(h.cell)}${h.by === 'player' ? ' (trap)' : ''}`).join(', ')}.`);
   const blocked = Object.values(st.doors ?? {}).filter((v) => v === 'blocked').length;
   if (blocked) bits.push(`${blocked} door${blocked === 1 ? '' : 's'} blocked.`);
   if (st.lockdown) bits.push('<b>Lockdown</b>: every door is locked. Touch a Key space to open them all for good.');

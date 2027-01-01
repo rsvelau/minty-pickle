@@ -53,7 +53,7 @@ import { ATTACK, attackClips, attackLine, attackSight, attackSightFor, falls } f
 import { HAZARDS, HAZARD_PROPS, hazardCells } from './hazardSights.js';
 import { createHazardProps } from './hazardProps.js';
 import { createEventStage } from './eventStage.js';
-import { FIND, PACE, findClip, findFor, findSight, leadOf, stopsFor } from './findSights.js';
+import { FIND, PACE, findClip, findFor, findSight, leadOf, paceOf, stopsFor } from './findSights.js';
 import { sfx } from '../app/sound.js';
 import { MONSTER_BY_ID } from '../game/cards/monsters.js';
 import { TIER_INFO } from '../game/attackTiers.js';
@@ -1716,7 +1716,7 @@ export function createPlay({
     const there = new Map();
     // (Clear where they stop, and all the way there: looked along from where they set out, for a ray from inside a seat misses it.)
     look: for (const [lead, less] of [[full, 0], [full * 0.55, 0.4], ...(up ? [[full * 0.3, 0.8]] : [])]) for (const s of stops) {
-      const { x, z, worse } = s, far = PACE * lead, [x0, z0] = up ? [x, z + far] : [x - far, z];
+      const { x, z, worse } = s, far = paceOf(w.sight) * lead, [x0, z0] = up ? [x, z + far] : [x - far, z];
       if (s.wall !== false && (x0 < -3 || x > 2.9 || z0 > 6.2)) continue;
       let k = worse + less;
       if (best && k >= best.k) continue;
@@ -2060,7 +2060,7 @@ export function createPlay({
     const clip = clipOf(w, short);
     // Hiding where someone else found it: they go in from where it opens (on the cut).
     if (w.hides) { a.at.copy(hz.feet); f.fig.position.copy(a.at); f.fig.rotation.y = a.face; }
-    const lead = w.id === FIND && w.out.lead ? { clip: 'Walk', secs: w.out.lead, rate: strideTimeScale(PACE, ch.stride, ch.actions.Walk.getClip().duration) } : null;
+    const lead = w.id === FIND && w.out.lead ? { clip: 'Walk', secs: w.out.lead, rate: strideTimeScale(paceOf(w.sight), ch.stride, ch.actions.Walk.getClip().duration) } : null;
     const scene = eventStage.start({ id: w.id, ch, lead, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides || w.board ? null : OFFERS[w.id]?.clips.hold, then: w.id === ATTACK ? attackClips(w.sight, w.out, short).slice(1) : w.hides ? [offerClip(w.id, 'use', true)] : [],
       name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: w.board ? truckView.obj?.open : hz?.open, level: hz?.level, eye: camera, out: w.out, on: (name) => scenes.cur && happened(scenes.cur, name) });
     if (!scene) { w.out.clue?.end(); if (w.home) Object.assign(a, w.home); flushScene(w); w.onEnd?.(); return; }
@@ -2598,6 +2598,9 @@ export function createPlay({
     const x = gx - grid.cols / 2, z = gy - grid.rows / 2, X = Math.floor(gx), Y = Math.floor(gy), cell = grid.inBounds(X, Y) ? grid.index(X, Y) : -1;
     const all = [...hazardThings.values()].filter((h) => h.shown);
     const h = all.find((t) => Math.hypot(t.at.x - x, t.at.z - z) < m(HAZARDS[t.id].reach) * t.size) ?? all.find((t) => t.cell === cell) ?? all.find((t) => t.cells?.includes(cell));
+    // Roots Grown Overnight: the clue is the Hazard (game/mystery.js).
+    const grown = !h && rootsAt(cell);
+    if (grown) { const at = centreOf(cell); return { id: 'overgrown-brambles', name: 'Roots Grown Overnight', cell, rule: HAZARDS['overgrown-brambles'].rule, at: new THREE.Vector3(at.x, at.y + terrainHeight(at.x, at.z, { bridge: true }), at.z) }; }
     const den = [...hideouts.values()].find((t) => Math.hypot(t.at.x - x, t.at.z - z) < m(0.8));
     if (den) return { id: HIDING, cell: den.cell, rule: g()?.travel?.hiding.find((x) => x.cell === den.cell)?.used && !g().players.some((p) => p.hiding && p.pos === den.cell) ? 'Used up' : OFFERS[HIDING].rule, at: new THREE.Vector3(den.at.x, den.at.y + m(den.top) + terrainHeight(den.at.x, den.at.z, { bridge: true }), den.at.z) };
     if (!h) return null;
@@ -2605,7 +2608,9 @@ export function createPlay({
     return { id: h.id, cell: h.cell, rule: h.r === 0 ? 'Movement costs double here' : HAZARDS[h.id].rule, at: new THREE.Vector3(on.x, on.y + terrainHeight(on.x, on.z, { bridge: true }), on.z) };
   }
   // Walking into one that's there already (docs/EVENT_SCENES.md): the clip for it, or null. A flood once, not every space of it.
+  const rootsAt = (cell) => (g()?.hazards ?? []).some((h) => h.roots && !h.used && h.cell === cell);
   function hazardClip(from, to) {
+    if (rootsAt(to)) return HAZARDS['overgrown-brambles'].enter;
     for (const h of hazardThings.values()) {
       const clip = h.shown && HAZARDS[h.id].enter;
       if (clip && (h.cells ? h.cells.includes(to) && ![...hazardThings.values()].some((o) => o.cells?.includes(from)) : h.cell === to)) return clip;
@@ -2613,7 +2618,7 @@ export function createPlay({
     return null;
   }
   function syncHazards() {
-    const want = new Map([...(g()?.hazards ?? []).filter((h) => !h.used), ...(g()?.gear ?? []).map((gr) => ({ id: 'gear', cell: gr.cell, by: 'player' })),
+    const want = new Map([...(g()?.hazards ?? []).filter((h) => !h.used && !h.roots), ...(g()?.gear ?? []).map((gr) => ({ id: 'gear', cell: gr.cell, by: 'player' })),
       ...((g()?.tallow ?? []).length && g()?.mystery?.spawnCell >= 0 ? [{ id: 'tallow', cell: g().mystery.spawnCell, by: 'found' }] : []),
       ...(g()?.erlDaughters ?? []).map((cell) => ({ id: 'daughter', cell, by: 'found' })),
       ...(g()?.grove ?? []).map((cell) => ({ id: 'grove', cell, by: 'found' })), ...(g()?.deadGrove ?? []).map((cell) => ({ id: 'deadGrove', cell, by: 'found' })),
@@ -3159,6 +3164,7 @@ export function createPlay({
     // Each clue's picture is where it belongs (game/cluePlaces.js: `shown`), with a trail from where it was found.
     const list = (my?.found ?? []).slice(0, view.shownFinds).map((f) => ({
       cell: f.shown ?? f.cell, from: f.cell, pond: f.pond, kind: f.kind, code: f.code, visual: evidenceVisual(f.kind, f.code), lair: f.kind === 'lair',
+      cut: (g().hazards ?? []).some((h) => h.roots && h.used && h.cell === (f.shown ?? f.cell)),
     }));
     if (my && my.spawnCell >= 0 && !my.revealed) list.push({ cell: my.spawnCell, visual: 'spawn', lair: false });
     discoveries.update(list);

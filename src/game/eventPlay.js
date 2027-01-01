@@ -756,7 +756,7 @@ export function monsterEnters(state, board, monster, i, ctx, events, hurt, { rea
         // An Incorporeal monster drifts through them.
         if (reach || traits.includes('Incorporeal')) break;
         h.used = true; stop = true;
-        say(`the ${card.name} is held up in the brambles and tears them apart.`); break;
+        say(`the ${card.name} is held up in the ${thicket(h)} and tears them apart.`); break;
       default:
     }
   }
@@ -795,13 +795,15 @@ export function inFlood(state, board, i) {
 }
 // Brambles have health: Fire and bladed weapons cut them down (equipmentPlay.js: a target like a swarm).
 export const BRAMBLE_HP = 6;
+// Roots Grown Overnight is the same Hazard (mystery.js), by its own name.
+export const thicket = (h) => (h?.roots ? 'roots' : 'brambles');
 export const BLADED = new Set(['Chop', 'Slash', 'Rip', 'Snip']);   // the cutting skills (axes, machete, sabre, chainsaw, bolt cutters)
 export const cutsBrambles = (a) => a.fx?.dmg !== undefined && (a.kind === 'fire' || BLADED.has(a.name));
 export const bramblesAt = (state) => (state.hazards ?? []).filter((h) => h.id === 'overgrown-brambles' && !h.used);
 export function hurtBrambles(state, h, dmg, ctx, events) {
   h.hp = Math.max(0, (h.hp ?? BRAMBLE_HP) - dmg);
-  if (h.hp === 0) { h.used = true; events.push({ type: 'hazard', id: h.id, cell: h.cell, gone: true }); return `${dmg}: the brambles are cut down`; }
-  return `${dmg}: the brambles are cut back (${h.hp}/${BRAMBLE_HP} left)`;
+  if (h.hp === 0) { h.used = true; events.push({ type: 'hazard', id: h.id, cell: h.cell, gone: true }); return `${dmg}: the ${thicket(h)} are cut down`; }
+  return `${dmg}: the ${thicket(h)} are cut back (${h.hp}/${BRAMBLE_HP} left)`;
 }
 
 // --- helpers --------------------------------------------------------------------------

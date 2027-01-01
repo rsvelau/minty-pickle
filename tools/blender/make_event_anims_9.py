@@ -245,16 +245,14 @@ def find_lights():
 
 
 def find_roots():
-    """In along the roots with the light. On one knee at the knot, a strand drawn aside; a hand falls out of it. They lean to look, take hold of it, and it goes back in: they are pulled down after it, tear loose, and get away."""
-    down = lambda lean, look, R, z=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(z)), sh)
-    def dragged(y, dz, look, hand, sh=1.2):      # (all of them, on that knee, toward it)
-        p = dict(down(40, look, hand, z=dz, sh=sh)); h = p["hips_loc"]; p["hips_loc"] = (h[0], h[1] - y, h[2] + dz); return p
-    at = lambda x, y, z: ((x, y, z), (0.1, 1, 0.1), (0.3, -0.35, 1), (-1, 0.1, -0.6))
-    up = P(H(P(body(-6, 0, (18, 0), loc=(0, 0.16, -0.14)), legs("R", 34, 40)), R=WARD(0.24, 1.0), L=LIT(-0.04, -0.12, 0.36)), {})
-    away = lambda y, look, z=0.0, sh=0.5: _shock(H(P(body(-3, 0, look, loc=(0, y, -0.04)), legs("L", 20, 18, 4)), L=LIT(-0.02, -0.12, 0.36), R=CHEST), sh)
-    return [(0.0, stand(3, (14, 0), L=LOW)), (0.35, stand(6, (24, 6), z=-0.03, L=LOW)), (0.85, down(12, (4, 0), at(-0.1, 0.44, 0.84))), (1.1, down(16, (4, 0), at(-0.1, 0.52, 0.86))),
-            (1.5, down(14, (6, 4), at(-0.3, 0.46, 0.88))), (1.75, down(8, (8, 4), at(-0.34, 0.38, 0.9), sh=0.7)), (2.15, down(12, (10, 2), at(-0.22, 0.4, 0.8), sh=0.4)), (2.5, down(20, (10, 0), at(-0.02, 0.5, 0.68))), (2.8, down(17, (0, 0), at(-0.02, 0.48, 0.69), sh=0.2)),
-            (3.05, down(13, (-6, 0), at(-0.02, 0.46, 0.7), sh=0.6)), (3.25, dragged(0.24, -0.05, (-16, 0), at(0.02, 0.74, 0.3))), (3.45, dragged(0.15, -0.02, (-6, 10), at(0.02, 0.68, 0.36))), (3.62, dragged(0.27, -0.06, (-16, -8), at(0.02, 0.76, 0.27))), (3.82, down(12, (2, 0), at(-0.14, 0.3, 0.72), sh=1.0)), (4.1, up), (4.42, away(0.3, (12, 0), sh=1.0)), (4.9, away(0.32, (12, -3), sh=0.8)), (5.5, away(0.32, (14, 3), sh=0.7)), (5.9, away(0.32, (12, 0)))]
+    """Trudging on, head down, the light hanging off. It comes up, on, at what is ahead: they stop short. They look along it, out to its end on their right, leaning to see; and stay as they are."""
+    heavy = lambda side, y, lean: P(H(P(body(lean, 3 if side == "L" else -3, (20, 0), loc=(0, y, -0.02)), legs(side, 20, 16, 4)), L=LOW), {})
+    s = lambda lean, look, L, y=0.0, z=-0.02, k=0.0, R=None, turn=0: _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    low = lambda dx=0.0, dz=-0.24: ((0.17 + dx, 0.4, 1.44 + dz), (0, 1, -0.45), (-1, 0, 0.1), (1, 0, -0.6))
+    near = ((-0.16, 0.24, 1.12), (0.7, 0.25, 0.5), (0.4, 0.2, 0.9), (-1, 0, -0.6))      # the other hand half up
+    return [(0.0, heavy("L", -0.03, 12)), (0.35, heavy("L", -0.05, 14)), (0.62, s(9, (10, 0), low(dz=-0.3))), (0.85, s(2, (12, 0), low(), y=-0.05, k=0.5, R=near)), (1.3, s(6, (16, 0), low(), y=-0.01, k=0.35, R=near)),
+            (1.9, s(8, (16, -4), low(-0.02), z=-0.02, k=0.3, R=near)), (2.5, s(9, (18, -18), low(-0.1), k=0.3, R=near, turn=-10)), (3.1, s(11, (20, -28), low(-0.2), y=-0.03, k=0.35, R=near, turn=-20)),
+            (4.0, s(12, (20, -30), low(-0.2), y=-0.04, k=0.35, R=near, turn=-22)), (4.9, s(11, (20, -30), low(-0.2), y=-0.03, k=0.4, R=near, turn=-22)), (5.6, s(12, (20, -30), low(-0.2), y=-0.04, k=0.35, R=near, turn=-22))]
 
 
 def find_mirrors():
@@ -286,7 +284,7 @@ CLIPS = {
     "Find_Flies": (5.8, {"see": 0.2, "reach": 1.15, "rise": 1.75, "over": 1.95, "thin": 3.6, "look": 4.5, "short": 3.4}, find_flies),
     "Find_Soil": (5.7, {"see": 0.15, "kneel": 1.2, "touch": 1.5, "look": 1.8, "gives": 2.62, "back": 2.85, "up": 3.3, "still": 4.0, "short": 3.35}, find_soil),
     "Find_Lights": (5.7, {"see": 0.25, "reach": 0.7, "draw": 1.35, "step": 1.8, "in": 2.1, "out": 2.2, "up": 2.85, "look": 3.6, "short": 3.35}, find_lights),
-    "Find_Roots": (5.9, {"see": 0.2, "part": 1.1, "hand": 1.55, "take": 2.5, "open": 2.65, "clench": 3.08, "back": 3.66, "up": 4.1, "still": 4.7, "short": 3.35}, find_roots),
+    "Find_Roots": (5.6, {"on": 0.72, "see": 0.85, "creep1": 1.1, "along": 1.9, "creep2": 2.7, "tip": 3.1, "creep3": 4.2, "short": 3.3}, find_roots),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

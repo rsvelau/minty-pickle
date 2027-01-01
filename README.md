@@ -740,7 +740,8 @@ Opportunities and Cursed Objects), the turn pauses until **the drawing character
   (moves cost double within 1; a monster loses a step per flooded space, unless it floats (Incorporeal, the
   Banshee); a water dweller, whose evidence is Drag Marks to the Water (the Kappas, the Ushi-Oni, the Lantern Man, La Llorona, the Kelpie), moves 1 space further through it), **Overgrown Brambles**
   (entering ends your movement; a monster is held up once and tears them apart; Incorporeal drift through; health
-  6, cut down with Fire or a bladed skill: Chop, Slash, Rip, Snip), **Flickering Lights**
+  6, cut down with Fire or a bladed skill: Chop, Slash, Rip, Snip; the clue Roots Grown Overnight covers its space
+  in just the same way), **Flickering Lights**
   (Physical damage within 4 ignores your lowest defense die), **Consecrated Ash** (eases a player's Spiritual
   injury; stuns Incorporeal and Semi-Corporeal monsters).
 - **Traps** laid by players only affect monsters crossing them: Coil of Razor Wire, Rusty Bear Trap (optional;

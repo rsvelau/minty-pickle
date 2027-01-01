@@ -484,19 +484,22 @@ says why each holder leaves it, so the picture can be checked against every one.
   on the way. The weed's hole (`open`), the ring and the drops (`ring`) and the lights (`lit`, `lure`) are the scene's.
 
 ### RF Roots Grown Overnight · `overnightRoots` · 4 sets
-*Thick roots, burst up from below since yesterday. Their pale blossoms open and close, as if breathing.*
-- **Why it's there:** it came up under somebody who was standing there, and closed round them.
+*Thick, gnarled roots, burst up from below since yesterday. They are still growing.*
+- **The designer's scene** (2027-01-01; replaced a first design with somebody caught in the roots, which they didn't like): someone trudging on into the
+  dark puts their flashlight on the space ahead, and there is a root system near the middle of it; its gnarled vines ever so gently undulate as they
+  crawl, centimetres at a time, toward the sides of the space.
+- **Rules:** "treated in game just like the overgrown brambles event regarding movement penalties": it *is* that Hazard, with `roots` (`mystery.js`):
+  entering it ends the movement, a monster is held up once, Fire and blades cut it down (health 6). Cut or torn, the clue lies still, drawn in (`cut`).
 - **Fits:** the Erlking, the Corrupted Yaksha and the Pontianak belong to trees; the Duppy lives among the roots of one. No leaf or fruit: it could be any tree.
-- **Place:** anywhere, at true size, nearly to the sides of its space (`full`). It breaks what it comes up through: floorboards, slabs, or turf (`plates`).
-- **Picture:** roots out from under a knot of them as high as a person on their knees, in and out of the earth they have pushed up; in the knot
-  the back of a brown coat; one boot left by it; pale trumpets browning at the edge. No blood, no face.
-- **Beat:** the roots swell and sink and the blossoms open and close with them, all together (5.2 s).
-- **Finding it** (`findRoots`, 7.4 s): the light follows a root in; they kneel and draw a strand aside, and a hand falls out. They take hold of it: every blossom
-  opens, the roots close, and the hand goes down in with their arm after it. They tear loose and back off. Afterwards only the closed knot is there.
-  Sounds: `roots-part`, `roots-open`, `roots-shut`.
-- **Traps:** roots that arch off the ground are a spider; rings across the bark are an animal's stripes; a lit clue laid on its space is raised by
-  the floor's height (`uFloor`), or the flashlight misses it indoors.
-- **Budget:** ~1,920 triangles, 6 draw calls, two baked pictures (the ground 512 px across, the bark 256 x 512: worked out per pixel, it flickers).
+- **Place:** anywhere, at true size, to the sides of its space (`full`). It breaks what it comes up through: floorboards, slabs, or turf (`plates`).
+- **Picture:** a boss of old roots grown through each other, nine crooked ones out from it, forking; the earth they have dragged along.
+- **Beat:** each root pushes on 5 to 7 cm and rests, in its own time, for its last third (about a minute); then its end goes on feeling about at the side of the space.
+  The bends swell and sink where they are: nothing travels along them.
+- **Finding it** (`findRoots`, 7.5 s): a slow walk, head down, in next to no light (`pace`, `show.dim`); the flashlight on, and they stop short; it goes out along
+  one root to its end, and the camera with it: past the end, low, with them behind their light. Nothing jumps. Sounds: `light-on`, `roots-creep`.
+- **Traps:** roots that arch off the ground are a spider; a fork close to an end is a beak; a growing mesh needs its own depth material, or its shadow is there
+  first; `position` is the middle of each ring, so that the slope of the ground moves the root and not its skin.
+- **Budget:** ~1,950 triangles, 3 draw calls, two baked pictures (the ground 512 px across, the bark 256 x 512: worked out per pixel, it flickers).
 
 ### CH A Child's Shoe · `childShoe` · 5 sets
 *One small shoe, laces still tied, pointing away from home.*

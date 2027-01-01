@@ -194,6 +194,8 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
         for (const l of lamp) { l.mt.emissive.set(col); l.mt.emissiveIntensity = k; }
       },
       // Move them bodily (metres ahead and up, radians round), or out of sight: put right when the scene ends.
+      // Lean them forward from the feet, in radians.
+      lean(a) { ch.body.rotation.x = a; },
       place: (z, y, turn, seen = true, x = 0) => { ch.body.position.set(m(x), m(y), m(z)); ch.body.rotation.y = turn; ch.body.visible = seen; },
       // Turn something in the scene to their eyes (its front is +z).
       toEyes: (o) => { const h = ch.aimBones?.head; if (h) { h.getWorldPosition(eyes); eyes.y += m(0.08); o.lookAt(eyes); } },
@@ -278,7 +280,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       over = true;
       for (const h of held) h.removeFromParent();
       root.removeFromParent();
-      ch.body.position.set(0, 0, 0); ch.body.rotation.y = 0; ch.body.visible = true;
+      ch.body.position.set(0, 0, 0); ch.body.rotation.x = ch.body.rotation.y = 0; ch.body.visible = true;
       for (const f of own) f();
       for (const l of lamp) { l.mt.emissive.copy(l.col); l.mt.emissiveIntensity = l.k; }
     }

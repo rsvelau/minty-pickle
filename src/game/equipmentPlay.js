@@ -38,7 +38,7 @@ import { statsOn, characterOf } from './stats.js';
 import { playerHas } from './cards/quirks.js';
 import { isKeepsake } from './quirkRules.js';
 import { MONSTER_BY_ID, DAMAGE_KINDS } from './cards/monsters.js';
-import { cutsBrambles, bramblesAt, hurtBrambles, BRAMBLE_HP } from './eventPlay.js';
+import { cutsBrambles, bramblesAt, hurtBrambles, thicket, BRAMBLE_HP } from './eventPlay.js';
 import { shamblerHit } from './shambler.js';
 import { throwOff, wakes, wakingBlow } from './mare.js';
 import { isCoach, isDriver, theCoach } from './deathCoach.js';
@@ -333,7 +333,7 @@ export function targetsFor(state, board, pl, ability) {
     // Overgrown Brambles (designer, 2026-12-04): Fire and bladed weapons cut them down (eventPlay.js BRAMBLE_HP).
     const brambles = cutsBrambles(ability)
       ? bramblesAt(state).filter((h) => cellRange(board.grid, pl.pos, h.cell) <= reach && cellRange(board.grid, pl.pos, h.cell) >= min)
-        .map((h) => ({ bramble: h.cell, name: `Overgrown Brambles (${h.hp ?? BRAMBLE_HP}/${BRAMBLE_HP})` }))
+        .map((h) => ({ bramble: h.cell, name: `${h.roots ? 'Roots Grown Overnight' : 'Overgrown Brambles'} (${h.hp ?? BRAMBLE_HP}/${BRAMBLE_HP})` }))
       : [];
     // A blocked door beside you (designer, 2026-12-06): melee damage breaks it down, as a monster's bashing does
     // (its health: state.doorHp, DOOR_HP by default; the Alpha Barghest's blocks have 25).
@@ -919,7 +919,7 @@ export function useEquipment(state, board, pl, action, ctx, events) {
   if (kept) { if (a.limit === 'once') item.spent = (item.spent ?? []).filter((x) => x !== k); parts.push(`Grenadier: the ${card.name} is recovered`); }
   else if (a.limit === 'breaks' || snapped || fumbled || (pl.mindset === 'mighty' && fx.dmg !== undefined)) { pl.inventory.equipment.splice(action.item | 0, 1); broke = true; }
 
-  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ' on the brambles' : blockedDoor ? ' on the blocked door' : legsOf ? ` on the ${MONSTER_BY_ID[legsOf.kind].name}'s legs` : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
+  const text = `${who} uses ${card.name}: ${a.name}${values.length ? ` (${values.join(' + ')})` : ''}${monster ? ` on the ${MONSTER_BY_ID[monster.kind].name}` : swarm ? ' on a swarm' : bramble ? ` on the ${thicket(bramble)}` : blockedDoor ? ' on the blocked door' : legsOf ? ` on the ${MONSTER_BY_ID[legsOf.kind].name}'s legs` : ''}${ally && ally !== pl ? ` on ${ally.name}` : ''}. ${parts.filter(Boolean).join('; ')}.${broke ? ` The ${card.name} is spent and discarded.` : ''}`;
   ctx.log(state, text);
   events.push({ type: 'equipUse', seat: pl.seat, item: card.id, ability: a.name, monster: monster?.id ?? null, text, hp: monster?.hp ?? null, broke,
     // For the board: what kind of blow, the numbers, a weakness hit, who a support skill touched.

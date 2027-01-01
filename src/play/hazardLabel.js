@@ -7,13 +7,13 @@ const STAY = 4000;   // ms
 let el = null, now = null;
 const at = new THREE.Vector3();
 
-export function hazardLabel({ id, rule, at: where }) {
+export function hazardLabel({ id, name = EVENT_BY_ID[id].name, rule, at: where }) {
   if (!el) {
     el = Object.assign(document.createElement('div'), { id: 'hazardLabel' });
     el.setAttribute('role', 'status');
     document.body.append(el);
   }
-  el.replaceChildren(Object.assign(document.createElement('b'), { textContent: EVENT_BY_ID[id].name }), Object.assign(document.createElement('span'), { textContent: rule }));
+  el.replaceChildren(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('span'), { textContent: rule }));
   el.hidden = false;
   const first = !now;
   now = { where, until: performance.now() + STAY };

@@ -419,19 +419,15 @@ def _():                             # an old board snaps under somebody's weigh
     m.put(thump(95, .2, .05), 0, .7).put(thump(62, .3, .05), .62, .6).put(knock(), .62, .5, -.2)
     for p in (-.4, .4): m.put(grains(1.9, 150, lambda: grit(400, 4200), lambda t: min(1, t / .1) * np.exp(-max(0, t - .4) / .42)), .1, .55, p)
     return room(m.b, .9, .2)
-@sound('roots-part', -24, 2, .03)
-def _():                             # a thick wet root drawn aside: fibres stretch, and one or two of them part
-    d = .8; m = Mix(1.0).put(grains(d, 44, lambda: grit(500, 2100), lambda t: .3 + .7 * np.sin(np.pi * min(1, t / d)) ** 2), 0, .7).put(cloth(.5, .1, .2, 250, 1600), .05, .4)
-    for t in (.15, .38, .55): m.put(wood(r(210, 360), .12, .02, .002), t + r(-.03, .03), r(.25, .5))
-    return body(m.mono, t60=.2, wet=.08)
-@sound('roots-open', -27, 1, .02, True)
-def _():                             # a dozen blossoms open at once: small, damp, papery
-    return room(Mix(.9).put(grains(.6, 80, lambda: grit(1500, 5200), lambda t: np.sin(np.pi * min(1, t / .6))), 0, .6, -.3).put(cloth(.5, .15, .2, 700, 3800), 0, .5, .3).b, .5, .14)
-@sound('roots-shut', -13, 1, .02, True)
-def _():                             # and the roots close on what they have: a wrench, a groan of green wood, and earth going down after it
-    d = 1.1; m = Mix(2.2).put(grains(.14, 220, lambda: grit(500, 3400), lambda t: np.exp(-t / .04)), 0, 1).put(thump(58, .4, .09), .02, 1.1).put(thump(84, .2, .05), .24, .5)
-    m.put(bowed(74, d) * curve(d, (0, 0), (.06, 1), (.5, .6), (d, 0)), .02, .5).put(grains(.9, 60, lambda: wood(r(170, 520), .1, .018, .002), lambda t: np.exp(-t / .3)), .03, .7)
-    return room(m.put(grains(1.1, 110, lambda: grit(400, 3200), lambda t: np.exp(-t / .35)), .3, .4).b, .6, .16)
+@sound('roots-creep', -25, 2, .03)
+def _():                             # thick roots pushing on over a floor, a few centimetres: green wood strains, and loose earth goes before it
+    d = 1.3; m = Mix(1.7).put(grains(d, 30, lambda: grit(400, 1700), lambda t: np.sin(np.pi * min(1, t / d)) ** 1.5), 0, .7).put(cloth(1.1, .35, .4, 180, 1100), .05, .4)
+    m.put(bowed(r(58, 70), d) * curve(d, (0, 0), (.4, 1), (.8, .5), (d, 0)), 0, .22)
+    for t in (.2, .5, .66, .95): m.put(wood(r(150, 290), .14, .02, .003), t + r(-.05, .05), r(.2, .5))
+    return body(m.mono, t60=.25, wet=.1)
+@sound('light-on', -24, 1, .03)
+def _():                             # the switch of a heavy flashlight
+    return body(Mix(.3).put(wood(1500, .03, .01, .001), 0, .8).put(wood(2300, .025, .01, .001), .045, .5).mono, t60=.1, wet=.05)
 @sound('mirror-turn', -25, 2, .03)
 def _():                             # a heavy frame coming round on a dry cord: fibres creak on the hook, and the wood ticks
     d = 1.0; m = Mix(1.3).put(grains(d, 34, lambda: grit(700, 2600), lambda t: .3 + .7 * np.sin(np.pi * min(1, t / d)) ** 2), 0, .7)

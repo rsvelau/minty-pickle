@@ -74,7 +74,7 @@ import { EVENT_CATEGORIES, EVENT_BY_ID } from './cards/events.js';
 import { useSynergy, setupSynergies, turnStart, moveTerms, roundEnd, afterMonsters, ambushAtLair, crateAtMidnight } from './synergies.js';
 import { hurtMonster, holyHit } from './equipmentPlay.js';
 import {
-  resolveEvent, answerEvent, runQueue, doorOverride, startOfTurn, keyTouched, playerStepCost, playerEnters, summon,
+  resolveEvent, answerEvent, runQueue, doorOverride, startOfTurn, keyTouched, playerStepCost, playerEnters, summon, thicket,
 } from './eventPlay.js';
 
 // 2: card decks (state.decks; Equipment and Event Obols draw cards).
@@ -87,7 +87,8 @@ import {
 //    (mystery.found[].shown). Saves from before load as they were (no `shown`: the picture is where it was found).
 // 9: The light-source Equipment lights the board (lights.js; state.lights) instead of changing dice.
 // 10: Wandering Lights lies on deep water, over up to 3 spaces nobody can enter (pond.js; mystery.found[].pond).
-export const RULES_VERSION = 10;
+// 11: Roots Grown Overnight covers its space like Overgrown Brambles (mystery.js; a Hazard with `roots`).
+export const RULES_VERSION = 11;
 
 // Bring a saved state from an older version up to date (saveFormat.readSave
 // calls this). One step per version.
@@ -134,7 +135,7 @@ export function migrateState(state) {
     v = 7;
   }
   if (v < 8) v = 8;   // nothing to change: a find without `shown` shows where it was found
-  if (v < 10) v = 10; // nor here: a find without `pond` shuts no space
+  if (v < 11) v = 11; // nor here: a find without `pond` shuts no space, and roots found before this are only to be seen
   // Saved before the traps left the Event deck (2026-12-03): they join the Equipment deck instead.
   if (state.decks) {
     const traps = ['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle'];
@@ -2181,7 +2182,7 @@ function takeStep(state, board, o, events) {
   const cost = o.travel ? o.cost : playerStepCost(state, board, o.i, state.cur);
   state.steps = cost === Infinity ? 0 : state.steps - cost;
   state.synSteps = (state.synSteps ?? 0) + 1;
-  if (cost === Infinity) log(state, `${who(state)} is caught in the brambles: that's all the movement for this turn.`);
+  if (cost === Infinity) log(state, `${who(state)} is caught in the ${thicket(state.hazards.find((h) => h.cell === o.i && !h.used && h.id === 'overgrown-brambles'))}: that's all the movement for this turn.`);
   const quick = cost === Infinity ? 0 : flareSteps(state, board, pl, from);   // into a road flare's light (lights.js)
   if (quick) { state.steps += quick; state.roll = (state.roll ?? 0) + quick; log(state, `The flare marks the way: ${who(state)} gets ${quick} more steps.`); }
   events.push({ type: 'step', seat: state.cur, from, to: o.i, ...(o.travel ? { teleport: true } : {}) });

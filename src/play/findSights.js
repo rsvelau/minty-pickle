@@ -9,6 +9,7 @@
 //   beside        metres to the right of the thing itself they stop (0: in front of it), best first
 //   room          metres clear where they stop: ahead, behind, left, right
 //   view          nothing may stand between them and it
+//   pace          metres a second they come at, if not PACE
 //   most          seconds it may last in full, if longer than the others (7.5): the designer's own scenes
 //   area          only for a clue seen from there ('indoor', 'outdoor')
 // Nothing here may differ by monster: it knows only the clue and the space (tests/findScenes.test.js).
@@ -50,8 +51,8 @@ export const FINDS = {
     what: 'The light follows the earth to a hole burst up through the floor. They kneel at the edge and shine it down: an old coffin, broken open from inside, and empty. The board under their hand gives, the earth runs in after it, and they scramble back' }],
   PL: [{ id: 'lights', visual: 'marshLights', clip: 'Find_Lights', lead: [1.6, 0.6], walk: 'up', act: 'findLights', shot: 'find-marsh', gear: LIGHT, off: [0.62], beside: [-0.12], room: [1, 0.7, 0.4, 0.4], words: {},
     what: 'They put a hand out to one of the lights. It draws off; they take a step after it, and there is no ground there: they go in to the thigh. All the lights go out. They haul themselves back, and shine their own down through the broken weed: on the bottom lies a flashlight, still on' }],
-  RF: [{ id: 'roots', visual: 'overnightRoots', clip: 'Find_Roots', lead: [1.5, 0.6], walk: 'up', act: 'findRoots', shot: 'find-roots', gear: LIGHT, off: [0.5, 0.62], beside: [-0.1, 0], room: [1, 0.7, 0.45, 0.45], words: {},
-    what: 'The light follows the roots in to the knot of them. They draw a strand aside, and somebody’s hand falls out. They take hold of it, to pull whoever it is free: every blossom opens at once, the roots tighten, and the hand is dragged down in among them. They tear loose and back away' }],
+  RF: [{ id: 'roots', visual: 'overnightRoots', clip: 'Find_Roots', lead: [1.9, 0.7], pace: 0.78, walk: 'up', act: 'findRoots', shot: 'find-roots', gear: LIGHT, off: [0.5, 0.35, 0.65], beside: [0, 0.15, -0.15], room: [0.3, 0.7, 0.35, 0.35], words: {},
+    what: 'They trudge on in the dark, and put their flashlight on what is ahead: roots, up through the floor. Their light goes out along one of them to its end. It is still growing, a few centimetres at a time' }],
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
     what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is split down the back like a cocoon. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };
@@ -61,6 +62,7 @@ export const findFor = (kind, code, seed = 0, area = null) => { const all = kind
 export const findClip = (sight, short) => (short ? `${sight.clip}_Short` : sight.clip);
 // How fast they walk (metres a second), and for how long.
 export const PACE = 1.15;
+export const paceOf = (sight) => sight.pace ?? PACE;
 export const leadOf = (sight, short) => sight.lead[short ? 1 : 0];
 // Where they may stop for it: x metres to the right of the middle of what it's on, z back from it (render/discoveries.js
 // stage()), the best first; `worse`: by how much each is worse. On a trail: short of one of its prints.

@@ -70,8 +70,8 @@ export const OBSERVATIONS = {
     text: 'Through the doorway is the same room again, with you standing in it, your back turned.' },
   PL: { label: 'Wandering Lights', visual: 'marshLights', place: 'softGround', pond: 3,
     text: 'Pale lights hang over what looks like solid ground. Under the weed it is deep water, and someone\'s flashlight is still shining at the bottom.' },
-  RF: { label: 'Roots Grown Overnight', visual: 'overnightRoots', place: 'any',
-    text: 'Thick roots, burst up from below since yesterday. Their pale blossoms open and close, as if breathing.' },
+  RF: { label: 'Roots Grown Overnight', visual: 'overnightRoots', place: 'any', brambles: true,     // (rough going, as the Event card's: mystery.js)
+    text: 'Thick, gnarled roots, burst up from below since yesterday. They are still growing.' },
   CH: { label: 'A Child\'s Shoe', visual: 'childShoe', place: 'nearFrontDoor',
     text: 'One small shoe, laces still tied, pointing away from home.' },
   HR: { label: 'Long Wet Hair', visual: 'wetHair', place: 'door',

@@ -94,7 +94,7 @@ Keep the total for all sounds under 4 MB (3.5 MB now; `tests/sound.test.js`): th
 | `lamp-light`, `lamp-dip`, `lamp-drop` | sfx | A Shadow With No Owner being found: an old lantern lit; its flame goes out, and catches again; it is dropped |
 | `sheets-shut`, `sheets-tear` | sfx | Knotted Bedsheets being found: every braid draws tight at once, on their wrist; and they tear loose |
 | `flies-on`, `flies-rise` | sfx | Flies at a Sealed Door being found: thick on it, walking; all of them up at once, and away into the room |
-| `roots-part`, `roots-open`, `roots-shut` | sfx | Roots Grown Overnight being found: a strand drawn aside; every blossom opening at once; the roots closing on the hand |
+| `roots-creep`, `light-on` | sfx | Roots Grown Overnight being found: the roots pushing on a few centimetres; their flashlight switched on |
 | `soil-press`, `soil-gives` | sfx | Coffin Under the Floorboards being found: a hand at the edge; the board under it gives, and the earth runs in after it |
 | `wardrobe-down` | sfx | Barricaded From Inside being found: the wardrobe comes down on what it stood on, and one of its doors comes off |
 | `frost-spread` | sfx | Frost That Won't Melt being found: touched, it runs out over the whole window |
