@@ -144,7 +144,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | BA Barricaded From Inside | approved 2026-12-31 |
 | LH A Doorway That Repeats | approved 2027-01-01 |
 | PL Wandering Lights | approved 2027-01-01 |
-| RF Roots Grown Overnight | built with its scene, awaiting approval |
+| RF Roots Grown Overnight | approved 2027-01-01 |
 
 ## Palette
 
