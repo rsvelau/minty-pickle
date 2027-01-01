@@ -614,39 +614,43 @@ function findSky(kit) {
   };
 }
 
-// Bones Picked Clean: they reach across the pile, and their arm lies down in the one space left in its top course; and it fits. Nothing moves
-// but the steam. They see it; and have their arm out of there.
+// Bones Picked Clean (the designer's own scene, 2027-01-01): the camera comes in ahead of them, on the front of them. They stop, and put the
+// light to their feet: a bone, white, its end chewed off. Up from that, a second; a third; and the heap of them. The skull at the top of it rocks, and is still.
 function findBones(kit) {
-  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3(), wrist = new THREE.Vector3();
-  const on = ([a, r, y = 0.05], v) => v.set(stop.x - r, y, a + stop.z), [ga, gr, gy] = show.gap, aside = new THREE.Vector3();
-  let beat = null, dx = 0, dz = 0;
-  Object.assign(show, { beat: 0, zoom: 0, steam: 0.9 });
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3();
+  const on = ([a, r, y = 0.05], v) => v.set(stop.x - r, y, a + stop.z), mid = (a, b, k) => a + (b - a) * k, blend = (A, B, k) => A.map((x, i) => mid(x, B[i], k));
+  const [b1, b2, b3] = show.trail, [h1, h2, h3] = show.heap, spot = ([a, r, y]) => [r, y, -a], lead = out.lead ?? 1.5;
+  let beat = null;
+  Object.assign(show, { beat: 0, zoom: 1, rocks: null });
+  show.light(0, 0, 0, 0.3);
   return (dt, t) => {
-    const back = kit.leading ? 0 : 0.6 * over(t, ev.go, ev.go + 0.8);
+    const back = kit.leading ? 0 : 0.35 * over(t, ev.back, ev.back + 0.5);
     come(kit, t, back);
-    if (kit.leading) { torch(null, 0, 0); show.light(0, 0, 0, 0); return; }
-    // (No two are built alike: each stands where it is their wrist that comes to the far end of it.)
-    kit.where('R', wrist);
-    if (t > ev.kneel && t < ev.snatch) { const k = Math.min(1, dt * 6), near = (v, by) => v + (Math.max(-0.25, Math.min(0.25, by)) - v) * k; dx = near(dx, stop.x - gr - wrist.x); dz = near(dz, ga + 0.07 + stop.z - wrist.z); }
-    kit.place(dz - back, 0, 0, true, dx);
+    // Ahead of them, and going with them, on their chest and face.
+    const z = stop.z + (kit.leading ? lead * paceOf(kit.sight) * (1 - clamp(t / lead)) : 0);
+    if (kit.leading || t < ev.feet) Object.assign(show.close, { at: [stop.x, 1.36, z], from: [stop.x + 0.2, 1.3, z - 1.45] });
+    if (kit.leading) { torch(null, 0, 0); return; }
     show.beat = t;
     kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.3 }); });
-    kit.once('rest', () => { kit.sound('bone-tick', { gain: 0.7 }); });
-    kit.once('look', () => { beat?.stop(0.3); beat = kit.sustain('heartbeat', { gain: 0.6 }); });
-    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.8 }); kit.sound('bone-tick', { gain: 1, rate: 0.9 }); });
+    kit.once('feet', () => { kit.sound('bone-tick', { gain: 0.35 }); });
+    kit.once('heap', () => { beat?.stop(0.3); beat = kit.sustain('heartbeat', { gain: 0.6 }); });
+    kit.once('rock', () => { kit.sound('bone-tick', { gain: 1 }); });
+    kit.once('back', () => { kit.sound('atk-gasp', { gain: 0.6 }); });
     if (t > kit.len() - 0.5) beat?.stop(0.8);
-    show.steam = 0.9 - 0.5 * over(t, ev.over, ev.rest) + 0.3 * over(t, ev.rise, ev.go);
-    // The light: along the foot of it, up to the top, to the space; and when they are up, out into the dark, one side and the other.
-    const k = over(t, ev.see, ev.see + 0.35), away = over(t, ev.rise, ev.go);
-    on(show.ends[0], beam).lerp(on(show.ends[1], to), over(t, ev.see + 0.1, ev.up)).lerp(on([ga + 0.05, gr, gy + 0.03], to), over(t, ev.up, ev.over));
-    aside.set(1.9, 0.5, ga + stop.z + 0.9).lerp(to.set(-2.1, 0.5, ga + stop.z + 0.7), over(t, ev.round - 0.15, ev.round + 0.35));
-    beam.lerp(aside, away);
-    torch(beam, 0, k, 1 - 0.6 * show.zoom);
-    show.light(beam.z - stop.z, stop.x - beam.x, beam.y, 1.5 * k * (1 - 0.7 * away));
-    // In over their shoulder, and down on it from above, so that the arm is one more in the row.
-    const down = over(t, ev.rest, ev.other);
-    Object.assign(show.close, { at: [gr - 0.1, gy + 0.06, -ga + 0.1 - 0.06 * down], from: [gr - 1.45 + 0.6 * down, gy + 0.92 + 0.48 * down, -ga - 0.06 + 0.02 * down] });      // (no nearer: what is within 0.56 m of the camera is cut away)
-    show.zoom = over(t, ev.over - 0.25, ev.over + 0.4) * (1 - over(t, ev.rise + 0.1, ev.go + 0.1));
+    show.rocks = Math.max(0, t - ev.rock);
+    // The light: down to their feet; from bone to bone, staying on each; up over the heap, and onto the skull.
+    const two = over(t, ev.second, ev.second + 0.4), three = over(t, ev.third, ev.third + 0.35), heap = over(t, ev.heap, ev.heap + 0.5), low = over(t, ev.heap + 0.7, ev.heap + 1.3), top = over(t, ev.rock - 0.15, ev.rock + 0.25);
+    on(b1, beam).lerp(on(b2, to), two).lerp(on(b3, to), three).lerp(on(h1, to), heap).lerp(on(h2, to), low).lerp(on(h3, to), top);
+    beam.x += 0.02 * Math.sin(t * 9) * heap; beam.y += 0.015 * Math.sin(t * 7.3) * heap;
+    const k = over(t, ev.see, ev.see + 0.3);
+    torch(beam, 0, k, 1 - heap);
+    show.light(beam.z - stop.z, stop.x - beam.x, k, 0.3 + 0.25 * heap);
+    show.dim = t < ev.feet ? 0 : 0.42;
+    if (t < ev.feet) return;
+    // A cut: over their shoulder, down at their feet; then it goes where the light goes, and past them, and in on the heap.
+    const look = blend(blend(blend(spot(b1), spot(b2), two), spot(b3), three), [0, 0.3, -h1[0] + 0.1], heap), push = over(t, ev.heap, kit.len());
+    const from = blend(blend(blend([stop.x + 0.72, 1.5, stop.z - 0.2], [stop.x + 0.62, 1.5, stop.z - 0.35], two), [stop.x + 0.42, 1.4, stop.z - 0.7], three), [stop.x + 0.2, 1.15, stop.z - 0.95], heap);
+    Object.assign(show.close, { at: blend(look, [h3[1], h3[2] - 0.14, -h3[0]], push), from: blend(from, [0.16, 1.0, -h3[0] + 1.95], push) });
   };
 }
 

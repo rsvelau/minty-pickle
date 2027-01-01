@@ -111,20 +111,20 @@ test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the h
   }
 });
 
-test('Bones Picked Clean: their arm comes to rest in the one space left in the top course', async () => {
+test('Bones Picked Clean: they stop with the first bone at their feet; the light goes from it to the next, the third, the heap; then the skull rocks', async () => {
   const [sight] = FINDS.BN, { chars, ch } = await someone(), group = new THREE.Group(), clue = buildClue(createClueKit(), 'pickedBones', { indoor: true }), { show } = clue.ctx, ev = ch.events.Find_Bones, stop = stopsFor(sight, show)[0];
+  const lit = [], light = show.light; show.light = (along, right, a, base) => { lit.push([show.beat, along, right, a]); light(along, right, a, base); };
   const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} })
     .start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip: 'Find_Bones', lead: { clip: 'Walk', secs: leadOf(sight, false) }, out: { clue: { show, stop, away: 0.6 } } });
   group.add(ch.root);
-  const hand = new THREE.Vector3(); let seen = 0;
+  const [first] = show.trail, feet = Math.hypot(first[0] + stop.z, first[1] - stop.x); assert.ok(feet > 0.3 && feet < 0.7, `at their feet: ${feet}`);
   while (!scene.over) {
     ch.update(0.05); scene.tick(0.05); if (scene.over) break;
-    if (show.beat < ev.rest + 0.2 || show.beat > ev.snatch - 0.1) continue;
-    group.updateWorldMatrix(true, true); ch.root.getObjectByName('hand_R').getWorldPosition(hand).multiplyScalar(7); seen++;      // (metres)
-    assert.ok(Math.abs(stop.x - hand.x - show.gap[1]) < 0.06, `over the space: ${stop.x - hand.x} for ${show.gap[1]}`);
-    assert.ok(hand.y > show.gap[2] - 0.02 && hand.y < show.gap[2] + 0.2, `on it, not in it: ${hand.y}`);
+    clue.tick(0); assert.equal(show.zoom, 1, 'the camera is theirs all through');
+    if (show.beat < ev.rock) assert.equal(show.rocks ?? 0, 0, 'still, till the light is on it');
   }
-  assert.ok(seen > 10);
+  const at = (t) => lit.find((l) => l[0] >= t), near = (l, [along, right]) => Math.hypot(l[1] - along, l[2] - right) < 0.12;
+  [[ev.second - 0.06, show.trail[0]], [ev.third - 0.06, show.trail[1]], [ev.heap - 0.06, show.trail[2]], [ev.rock + 0.5, show.heap[2]]].forEach(([t, spot], i) => assert.ok(near(at(t), spot) && at(t)[3] > 0.9, `${i}: ${at(t)} for ${spot}`));
 });
 
 test('Torn Open From Above: the scrap closes only once it is touched, and the hole has an edge of its own', async () => {

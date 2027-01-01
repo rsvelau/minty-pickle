@@ -576,19 +576,18 @@ says why each holder leaves it, so the picture can be checked against every one.
   `roof-groan`. (`show.up`: the camera may look up past level, play.js tickFilm.)
 
 ### BN Bones Picked Clean · `pickedBones` · 5 sets
-*Bones picked clean and stacked by size, like firewood. No animal does that.*
+*Bones across the floor, gnawed white, and a heap of them beyond: ribs, spines, skulls. All of them are human.*
 - **Fits:** the eaters of people: the Wendigo, the Redcap family, the Ghūl, the Hidebehind, the Ushi-Oni.
 - **Place:** anywhere.
-- **How it got there:** something eats here, and has come back to it, and keeps house. It brings them, picks them, and puts them away.
-- **Picture** (`clues/pickedBones.js`, 2027-01-01): a woodpile, and it is bones: crisscrossed stacks at both ends to hold it, as a cord of
-  firewood has; the longest at the bottom, each pair of courses shorter; ribs nested by size on one side, and on the other the small ones in rows on
-  the floor, each row by size (one finger has a ring on). The lowest are dry and yellow, the top course wet and pink. No skull, no toothmark:
-  the neatness does the work.
-- **Wrong detail / beat:** the top ones steam in the cold: they were picked just now. The steam thickens and thins (12 s).
-- **The space:** there is one place empty in the top course, where a forearm goes.
-- **Finding it** (`findBones`, clip `Find_Bones`, 7.5 s): the light goes along the foot of it and up. They kneel and reach across it, and
-  their arm comes to rest in the empty place; from above, it is one more in the row, and it fits. They look at the bones on one side of it, and the other. They have
-  it out of there, and back away, the light everywhere. Nothing moves but them. Sound: `bone-tick`.
+- **How it got there:** something eats here, often, and lets fall what it has done with.
+- **Picture** (`clues/pickedBones.js`, 2027-01-01): one white bone by itself, its end chewed off; farther in another; a third; and the heap
+  they come from, spilled over the floor: long bones and small ones every way, ribs still on their spine, a hip, a run of backbone, a jaw, skulls.
+  Dry, scored by teeth, broken ends hollow. The first was a woodpile of them, stacked by size: "way too organized, like a log cabin of bones" (designer).
+  The bites have no shape of a mouth in them. No blood.
+- **Wrong detail / beat:** it has not quite settled: the skull at the top rocks, and comes to rest (13 s).
+- **Finding it** (`findBones`, clip `Find_Bones`, 7.5 s; the designer's own scene): the camera comes in ahead of them, on their chest and face. A few
+  steps, and they stop, and put the light to their feet: the first bone. Up from it to the second, the third, and the heap, and over that
+  to the skull at the top, which rocks. The camera goes where the light goes, and in on the heap. Sound: `bone-tick`.
 
 ### BU A Burn That Didn't Spread · `coldBurn` · 3 sets
 *One deep scorch, still smoking, and nothing around it so much as singed.*

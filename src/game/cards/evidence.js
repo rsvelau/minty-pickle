@@ -81,7 +81,7 @@ export const OBSERVATIONS = {
   SY: { label: 'Torn Open From Above', visual: 'skyTorn', place: 'room',
     text: 'Part of a roof wrenched away from above. The dark scrap caught on a nail could be feather or hide.' },
   BN: { label: 'Bones Picked Clean', visual: 'pickedBones', place: 'any',
-    text: 'Bones picked clean and stacked by size, like firewood. No animal does that.' },
+    text: 'Bones across the floor, gnawed white, and a heap of them beyond: ribs, spines, skulls. All of them are human.' },
   BU: { label: 'A Burn That Didn\'t Spread', visual: 'coldBurn', place: 'notStreet',
     text: 'One deep scorch, still smoking, and nothing around it so much as singed.' },
   SM: { label: 'A Dismantled Engine', visual: 'machinery', place: 'machine',

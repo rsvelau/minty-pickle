@@ -309,15 +309,12 @@ def find_sky():
 
 
 def find_bones():
-    """The light along it, and up it. Down on a knee; their arm out over the top of it, slowly, and down to rest in the space there. They stop. They look along it: to one side of their arm, and the other. They have it back, and hold it to them, and are up, and off, the light everywhere."""
-    k = lambda lean, look, R, dz=0.0, sh=0.0, y=0.34: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz, y)), sh)
-    OVER = lambda y, z: ((-0.16, y, z), (1, 0.05, 0), (0, 1, -0.04), (-0.6, -0.7, 0.1))
-    drawn = ((-0.04, 0.2, 0.96), *CHEST[1:])
-    up = P(H(P(body(-4, 0, (2, 0), loc=(0, 0.06, -0.13)), legs("R", 32, 36)), R=CHEST, L=LIT(0, -0.1)), {})
-    b = lambda look, dx=0.0, z=-0.05, sh=0.9, step="L": _shock(H(P(body(-5, 0, look, loc=(0, 0, z)), legs(step, 24, 22, 5)), L=LIT(dx, -0.06), R=CHEST), sh)
-    return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, stand(6, (20, 20), z=-0.03, L=LIT(0.06, -0.14))), (0.75, stand(8, (18, -12), z=-0.03, L=LIT(-0.04, -0.14))), (1.25, k(12, (14, -2), OVER(0.3, 0.86), 0.16)), (1.75, k(42, (-4, -4), OVER(0.58, 0.72), 0.2)),
-            (2.15, k(54, (-12, -4), OVER(0.62, 0.56), 0.2)), (2.6, k(54, (-11, -4), OVER(0.62, 0.55), 0.2, 0.2)), (2.9, k(53, (-6, 7), OVER(0.62, 0.55), 0.2, 0.3)), (3.3, k(53, (-6, 7), OVER(0.62, 0.55), 0.2, 0.4)), (3.55, k(53, (-6, -14), OVER(0.62, 0.55), 0.2, 0.5)), (3.85, k(53, (-6, -13), OVER(0.62, 0.55), 0.2, 0.7)),
-            (4.05, k(6, (12, -2), drawn, 0.16, 1.3)), (4.4, _shock(up, 1.1)), (4.75, b((4, 24), 0.1, step="R")), (5.05, b((2, 20), 0.08)), (5.35, b((3, -22), -0.1, step="R")), (6.0, b((3, -18), -0.08, sh=0.7))]
+    """They stop, and put the light down to their feet, and look. Up from there: to another; a third; and the rest of it. They stand; and go back a step."""
+    s = lambda lean, look, L, sh=0.0, z=-0.02: _shock(stand(lean, look, z=z, R=((-0.25, 0.1, 0.92), (0, 0.25, -1), (1, 0, 0), (-0.6, -1, 0)), L=L), sh)
+    b = lambda look, sh=0.9, step="L": _shock(H(P(body(-5, 0, look, loc=(0, 0, -0.05)), legs(step, 24, 22, 5)), L=LIT(0.02, -0.06), R=CHEST), sh)
+    DOWN = LIT(0.02, -0.2, 0.32)
+    return [(0.0, stand(3, (8, 0), L=LOW)), (0.25, s(4, (16, 0), LOW)), (0.5, s(9, (34, 0), DOWN, z=-0.03)), (1.1, s(10, (35, 0), DOWN, 0.1, z=-0.03)), (1.5, s(7, (24, -5), LIT(0, -0.17, 0.34), 0.2)), (1.85, s(7, (23, -5), LIT(0, -0.17, 0.34), 0.2)),
+            (2.2, s(5, (17, 3), LIT(0.01, -0.13, 0.36), 0.3)), (2.5, s(5, (16, 3), LIT(0.01, -0.13, 0.36), 0.3)), (3.0, s(1, (8, 0), LIT(0.02, -0.08), 0.6)), (4.4, s(0, (7, 2), LIT(0.02, -0.07), 0.7)), (4.75, b((6, 0))), (5.1, b((5, 0), step="R")), (6.0, b((5, 0), 0.8, step="R"))]
 
 
 def find_mirrors():
@@ -354,7 +351,7 @@ CLIPS = {
     "Find_Shoe": (5.8, {"see": 0.2, "kneel": 1.0, "touch": 1.55, "raise": 2.05, "others": 2.45, "back": 3.5, "up": 3.85, "again": 4.25, "bare": 5.3, "short": 3.4}, find_shoe),
     "Find_Nobody": (6.0, {"see": 0.15, "one": 0.35, "head": 1.0, "kneel": 1.35, "over": 2.3, "hit": 2.4, "look": 3.05, "up": 3.45, "air": 4.0, "next": 3.72, "go": 5.0, "short": 3.5}, find_nobody),
     "Find_Sky": (6.0, {"see": 0.15, "touch": 1.15, "curl": 1.5, "snatch": 2.08, "up": 2.75, "over": 3.5, "go": 4.6, "short": 3.5}, find_sky),
-    "Find_Bones": (6.0, {"see": 0.15, "up": 0.7, "kneel": 1.0, "over": 1.5, "rest": 2.15, "stop": 2.35, "look": 2.8, "other": 3.45, "snatch": 3.9, "rise": 4.1, "go": 4.5, "round": 5.1, "short": 3.5}, find_bones),
+    "Find_Bones": (6.0, {"see": 0.2, "feet": 0.5, "second": 1.15, "third": 1.85, "heap": 2.5, "rock": 4.1, "back": 4.5, "short": 3.5}, find_bones),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }
