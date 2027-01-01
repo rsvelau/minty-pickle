@@ -43,6 +43,7 @@ import { knottedSheets } from './clues/knottedSheets.js';
 import { frostHands } from './clues/frostHands.js';
 import { emptyBarricade } from './clues/emptyBarricade.js';
 import { repeatingDoor } from './clues/repeatingDoor.js';
+import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
 import { lockedClaws } from './clues/lockedClaws.js';
@@ -264,30 +265,8 @@ export const CLUES = {
 
   repeatingDoor,
 
-  // PL Wandering Lights: pale lights low over wet ground; a dropped flashlight, still on. Beat: the lights
-  // bob and drift on; the flashlight's beam stutters.
-  marshLights: {
-    glow: true,
-    paint(g, r) {
-      soft(g, 150, 110, 70, 'rgba(180,230,200,A)', 0.3);
-      soft(g, 90, 170, 50, 'rgba(255,240,190,A)', 0.4);
-      specks(g, r, 40, 'rgba(120,170,160,0.3)', 40, 40, 176, 176, 2);
-    },
-    prop(k, P) {
-      const torch = k.group(P, -0.9, GROUND + 0.05, 0.9, 0.7);
-      k.cyl(torch, k.lit('#1a1a1a'), 0.04, 0.04, 0.3, 0, 0, 0, 0, 0, Math.PI / 2); k.cyl(torch, k.lit('#2a2a2a'), 0.065, 0.045, 0.08, 0, 0, 0, 0, 0, -Math.PI / 2);
-      const beam = k.add(torch, new THREE.ConeGeometry(0.5, 1.8, 16, 1, true), k.glow('#fff2c0', 0.12), -0.98, 0.0, 0, 0, 0, -Math.PI / 2);
-      const wisps = [0, 1, 2].map((i) => ({ o: k.orb(P, '#d8ffe8', 0.07, 0, 0, 0), a: i * 2.1, r: 1.1 + i * 0.4, h: 0.7 + i * 0.25 }));
-      return (t) => {
-        wisps.forEach((w) => {
-          const a = w.a + t * 0.22;
-          w.o.core.position.set(0.5 + Math.cos(a) * w.r, w.h + Math.sin(t * 1.3 + w.a) * 0.18, -0.3 + Math.sin(a) * w.r * 0.7);
-          w.o.set(0.6 + 0.4 * Math.sin(t * 2 + w.a));
-        });
-        beam.material.opacity = (t % 3.7) < 0.15 ? 0.02 : 0.12;
-      };
-    },
-  },
+  // PL Wandering Lights: pale lights over what isn't ground, and a flashlight shining up from the bottom of it.
+  marshLights,
 
   // RF Roots Grown Overnight: roots up through the floorboards, or the pavement, that weren't there yesterday, with
   // pale blossoms. Two stagings: boards prised up indoors, slabs heaved up outdoors. Beat:

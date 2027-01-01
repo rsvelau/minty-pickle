@@ -9,6 +9,7 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
   Find_Drag     Drag Marks to the Water: down by the shoe, a hand in the furrow; the water comes up over it
   Find_Shrine   Offerings Licked Clean: the light darts to the corners, finds the shrine, and sinks to the bowls
   Find_Hollow   A Hollow Body: a hand on a sleeper's shoulder dents it; the covers drawn down, the light put to the tear; away
+  Find_Lights   Wandering Lights: a hand out after one, and a foot, and it goes through; out of it, and the light down the hole
   Find_Clocks   Every Clock Stopped: an ear to it; their own watch, and that to their ear; and it strikes
   Find_Glass_Out, Find_Glass_In   Glass Broken Outward, from either side: in at the hole, then round; out through it, then back
 
@@ -227,6 +228,22 @@ def find_soil():
             (2.72, down(54, (10, 0), FLAT(0.62, -0.16), z=-0.1, sh=1.0)), (2.95, down(30, (20, 0), FLAT(0.4, 0.3), z=0.0, sh=1.0)), (3.3, up), (3.7, away(0.34, (24, 0), sh=0.9)), (4.2, away(0.34, (22, -4))), (4.9, away(0.34, (24, 4), sh=0.3)), (5.7, away(0.34, (22, 0), sh=0.2))]
 
 
+
+def find_lights():
+    """Their own light let fall; a hand out to another, and after it, and a foot. It goes through: down on the other knee, arms flung out. They haul it out, get back from it, and put the light down the hole."""
+    s = lambda lean, look, R, y=0.0, z=-0.03, k=0.0, L=LOW: _shock(stand(lean, look, y=y, z=z, R=R, L=L), k)
+    out = lambda y, z=1.32, x=-0.07: ((x, y, z), (0.15, 1, 0.15), (0.25, -0.35, 1), (-1, 0.1, -0.6))
+    step = P(H(P(body(13, 0, (-4, 0), loc=(0, -0.14, -0.05)), {"thigh_R": ("r", (-38, 3, 0)), "shin_R": ("r", (36, 0, 0)), "foot_R": ("r", (4, 0, 0)), "thigh_L": ("r", (14, -3, 0)), "shin_L": ("r", (10, 0, 0)), "foot_L": ("r", (-16, 0, 0))}), R=out(0.72, 1.36), L=LOW), {})
+    down = lambda lean, look, y, z, R, L, k: _shock(H(P(body(lean, 0, look, loc=(0, y, z)), {"thigh_R": ("r", (-24, 5, 0)), "shin_R": ("r", (16, 0, 0)), "foot_R": ("r", (18, 0, 0)), "thigh_L": ("r", (4, -6, 0)), "shin_L": ("r", (88, 0, 0)), "foot_L": ("r", (30, 0, 0))}), R=R, L=L), k)
+    fling = ((-0.42, 0.46, 0.92), (-0.3, 0.7, 0.5), (0, -0.4, 1), (-1, -0.2, 0.2)), ((0.48, 0.4, 0.98), (0.4, 1, 0.2), (-1, 0.3, 0.1), (1, -0.1, 0.2))
+    nearer = lambda h, y: ((h[0][0], h[0][1] - y, h[0][2]), *h[1:])      # (the hands go back with them)
+    haul = P(H(P(body(-4, 0, (20, 0), loc=(0, 0.2, -0.2)), {"thigh_R": ("r", (-62, 4, 0)), "shin_R": ("r", (52, 0, 0)), "foot_R": ("r", (14, 0, 0)), "thigh_L": ("r", (-22, -6, 0)), "shin_L": ("r", (62, 0, 0)), "foot_L": ("r", (-40, 0, 0))}), R=WARD(0.34, 1.0), L=((0.36, 0.34, 1.02), (0.1, 1, 0.0), (-1, 0, 0.1), EL)), {})
+    away = lambda y, look, k=0.5, z=-0.04, dz=0.0: _shock(H(P(body(1, 0, look, loc=(0, y, z)), legs("L", 20, 18, 4)), L=nearer(LIT(-0.02, -0.02 + dz, 0.37), y), R=nearer(CHEST, y)), k)
+    return [(0.0, stand(3, (8, 0), L=LOW)), (0.35, s(3, (-2, 0), None, k=0.3)), (0.75, s(4, (-5, 0), out(0.34, 1.18))), (1.15, s(7, (-5, 0), out(0.52, 1.3), y=-0.03)), (1.5, s(10, (-5, 0), out(0.6, 1.34), y=-0.06)), (1.72, s(11, (-5, 0), out(0.62, 1.34), y=-0.08)),
+            (1.98, step), (2.16, down(24, (-2, 0), -0.24, -0.3, *fling, 0.9)), (2.32, down(34, (-14, 0), -0.25, -0.46, *fling, 1.1)), (2.6, down(26, (-4, 0), -0.22, -0.45, *fling, 1.0)),
+            (2.95, _shock(haul, 0.9)), (3.3, away(0.03, (18, 0), 1.0, -0.1)), (3.7, away(0.08, (24, 0), 0.9)), (4.3, away(0.08, (26, 4), 0.7, dz=-0.02)), (5.0, away(0.07, (27, -3), 0.6, dz=-0.02)), (5.7, away(0.08, (26, 0), 0.6))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -255,6 +272,7 @@ CLIPS = {
     "Find_Knots": (5.9, {"see": 0.3, "kneel": 0.95, "take": 1.6, "shut": 2.35, "free": 3.3, "up": 3.7, "look": 4.4, "short": 3.4}, find_knots),
     "Find_Flies": (5.8, {"see": 0.2, "reach": 1.15, "rise": 1.75, "over": 1.95, "thin": 3.6, "look": 4.5, "short": 3.4}, find_flies),
     "Find_Soil": (5.7, {"see": 0.15, "kneel": 1.2, "touch": 1.5, "look": 1.8, "gives": 2.62, "back": 2.85, "up": 3.3, "still": 4.0, "short": 3.35}, find_soil),
+    "Find_Lights": (5.7, {"see": 0.25, "reach": 0.7, "draw": 1.35, "step": 1.8, "in": 2.1, "out": 2.2, "up": 2.85, "look": 3.6, "short": 3.35}, find_lights),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

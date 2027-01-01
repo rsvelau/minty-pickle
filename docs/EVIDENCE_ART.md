@@ -143,6 +143,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CS Frost That Won't Melt | approved 2026-12-31 |
 | BA Barricaded From Inside | approved 2026-12-31 |
 | LH A Doorway That Repeats | approved 2027-01-01 |
+| PL Wandering Lights | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -461,16 +462,22 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Cost:** 52 triangles (155 locked) and up to 6 draw calls of its own, no textures; but each room is the town drawn again (about 100 draw
   calls): 3 of them, 2 without shadows, and only during the scene.
 
-### PL Wandering Lights · `marshLights` · 4 sets
-*Pale lights bobbing low over wet ground; a dropped flashlight on the path, still on.*
-- **Fits:** the Adze (a firefly); the Lantern Man (the marsh light); the Erlking (lights in the wood that lead
-  children off).
-- **Place:** out of doors, off the street: by water or on open ground.
-- **Picture:** wet ground with two or three pale lights at about head height, and a flashlight lying on the
-  path with its beam across the ground. Whoever dropped it is gone.
-- **Wrong detail / beat:** the lights bob and drift; the flashlight beam stutters once a loop (continuous, 3.7 s
-  stutter).
-- **Placeholder:** a black flashlight and an additive beam cone, three drifting green-white orbs.
+### PL Wandering Lights · `marshLights` · 5 sets
+*(redesigned 2027-01-01, with its scene; awaiting approval)*
+- **Picture:** three pale lights hang low over mossy ground that isn't ground: a skin of weed, dead leaves and all, over a
+  deep black pool. Where it is broken, somebody's flashlight shines up from the bottom, still on, among older ones that went
+  out long ago. An old storm lantern is sunk in the bank; sedge, a drowned branch, mist where the lights light it.
+- **Why:** it answers the old card's loose end (why is there a dropped flashlight?): somebody followed them.
+- **Beat:** the lights hang and drift; the one on the bottom stutters, every 9 s. **Wrong:** a body, a track, something that
+  holds the lights, a light with a shape.
+- **Finding it** (`Find_Lights`, `findLights`): a hand out to the nearest light, which draws off; a step after it, through the
+  weed and in to the thigh, and all the lights go out; back out of it, and their own light down the hole. (A clip keeps their
+  feet on the ground, so the act lowers the whole figure while they are in.)
+- **Fits:** Lantern Man and Erlking (lights that lead people off), Adze (a light that comes at night); Gloam (it puts lights
+  out, and wants them in the dark); Borrowed Shadow (what you see isn't what is there).
+- **Where:** `softGround`: outdoors, no street and no rock (a bog hole in the road would be as silly as a grave mound in a parlour).
+- **How:** one flat piece; its shader follows the sight down through the water to a baked bed, and adds up the beam in the murk
+  on the way. The weed's hole (`open`), the ring and the drops (`ring`) and the lights (`lit`, `lure`) are the scene's.
 
 ### RF Roots Grown Overnight · `overnightRoots` · 4 sets
 *Thick roots, burst up from below since yesterday. Their pale blossoms open and close, as if breathing.*

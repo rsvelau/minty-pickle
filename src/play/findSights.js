@@ -48,6 +48,8 @@ export const FINDS = {
     what: 'They kneel by the mattress and lift one of the cuffs braided out of the sheets. It draws shut on their wrist, and every braid on the bed with it. They tear loose; and the light finds how deep the mattress is crushed in' }],
   GS: [{ id: 'soil', visual: 'graveSoil', clip: 'Find_Soil', lead: [1.4, 0.5], walk: 'up', act: 'findSoil', shot: 'find-soil', gear: LIGHT, off: [0.5], beside: [-0.16], room: [1, 0.6, 0.4, 0.4], words: {},
     what: 'The light follows the earth to a hole burst up through the floor. They kneel at the edge and shine it down: an old coffin, broken open from inside, and empty. The board under their hand gives, the earth runs in after it, and they scramble back' }],
+  PL: [{ id: 'lights', visual: 'marshLights', clip: 'Find_Lights', lead: [1.6, 0.6], walk: 'up', act: 'findLights', shot: 'find-marsh', gear: LIGHT, off: [0.62], beside: [-0.12], room: [1, 0.7, 0.4, 0.4], words: {},
+    what: 'They put a hand out to one of the lights. It draws off; they take a step after it, and there is no ground there: they go in to the thigh. All the lights go out. They haul themselves back, and shine their own down through the broken weed: on the bottom lies a flashlight, still on' }],
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
     what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is split down the back like a cocoon. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };

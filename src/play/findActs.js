@@ -609,4 +609,36 @@ function findEyes(kit) {
   };
 }
 
-export const FIND_ACTS = { findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+// Wandering Lights: a hand out to one of them, and it draws off; a step after it, through the weed; and they all go out. Then
+// their own light down the hole they made: somebody else's is on the bottom.
+function findLights(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
+  const [along, right] = show.prints[stop.print], gap = new THREE.Vector3(stop.x - right, 0.03, along + stop.z);
+  let beat = null;
+  Object.assign(show, { beat: 0, lure: 0, lit: 1, open: 0, ring: -1, deep: 1, zoom: 0 });
+  return (dt, t) => {
+    come(kit, t);
+    // (A clip keeps their feet on the ground: here there is none.)
+    if (!kit.leading) kit.place(-0.28 * over(t, ev.up + 0.05, ev.up + 0.5), -0.4 * over(t, ev.in - 0.08, ev.out + 0.06) * (1 - over(t, ev.up - 0.2, ev.up + 0.25)), 0, t < kit.len() - 0.04);      // (out of the close-up as it ends, before they let their arms fall)
+    if (kit.leading) { torch(null, 0, 0); kit.lit(0xa8e0c8, 0.005 * clamp(t)); return; }
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.35 }); });
+    kit.once('in', () => { kit.sound('splash', { gain: 1, rate: 0.72 }); kit.sound('soil-gives', { gain: 0.3, rate: 0.8 }); });
+    kit.once('out', () => { kit.sound('atk-draught', { gain: 0.5 }); kit.sound('atk-gasp', { gain: 0.8 }); });
+    kit.once('up', () => { kit.sound('splash', { gain: 0.45, rate: 1.05 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // It draws off as their fingers come near, and no faster than they do.
+    show.lure = 0.35 * over(t, ev.reach, ev.draw) + 0.65 * over(t, ev.draw, ev.in);
+    show.open = t < ev.in ? 0 : 0.3 + 0.7 * over(t, ev.in, ev.up + 0.3);
+    show.ring = t < ev.in ? -1 : t - ev.in;
+    show.lit = 1 - clamp((t - ev.out) / 0.1);
+    // Their own light: let fall while they look at those; then into the hole.
+    const k = over(t, ev.up - 0.1, ev.look - 0.1), low = over(t, 0, ev.see + 0.3) * (1 - over(t, ev.step, ev.in));
+    beam.set(0.35, 0.03, 0.35).lerp(to.copy(gap).setX(gap.x + 0.14 * Math.sin(t * 1.7)), k);
+    torch(beam, 0, Math.max(0.35 * low, k), 1 - 0.75 * over(t, ev.look - 0.3, ev.look + 0.3));
+    show.light(beam.z - stop.z, stop.x - beam.x, 1.0 * k + 0.25 * low);
+    show.zoom = 0.85 * over(t, ev.up + 0.15, kit.len() - 0.5);
+    if (show.lit > 0) kit.lit(0xa8e0c8, 0.011 * show.lit); else kit.lit(0xe8d8a0, 0.005 * k);
+  };
+}
+
+export const FIND_ACTS = { findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

@@ -79,6 +79,8 @@ export const PLACES = {
   // In a building, or outside against one of its walls.
   byBuilding: (grid, i) => indoor(grid, i) || (outdoor(grid, i) && hasSide(grid, i, (t) => t !== null)),
   notStreet: (grid, i) => !street(grid, i),
+  // Ground you could sink into: no street, no rock.
+  softGround: (grid, i) => ground(grid, i) && cell(grid, i).sub !== 'basalt',
   waterOrWild: (grid, i) => water(grid, i) || ground(grid, i),
   roomOrCemetery: (grid, i) => indoor(grid, i) || /cemetery/i.test(cell(grid, i).sub ?? ''),
 };
@@ -128,7 +130,7 @@ export function anchorOf(grid, card, i) {
     case 'wall': return pick((t) => t === 'wall');
     case 'window': case 'roomWindow': return pick(isWindow);
     case 'byBuilding': return outdoor(grid, i) ? pick((t) => t !== null) : null;
-    case 'water': case 'waterOrWild': return toward(grid, i, (j) => cell(grid, j).area === 'water', 3);
+    case 'water': case 'waterOrWild': case 'softGround': return toward(grid, i, (j) => cell(grid, j).area === 'water', 3);
     case 'nearFrontDoor': return frontDoor(grid, i) ? pick(isDoor) : toward(grid, i, (j) => frontDoor(grid, j), 2);
     default: return null;
   }
