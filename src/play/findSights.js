@@ -53,6 +53,8 @@ export const FINDS = {
     what: 'They put a hand out to one of the lights. It draws off; they take a step after it, and there is no ground there: they go in to the thigh. All the lights go out. They haul themselves back, and shine their own down through the broken weed: on the bottom lies a flashlight, still on' }],
   RF: [{ id: 'roots', visual: 'overnightRoots', clip: 'Find_Roots', lead: [1.9, 0.7], pace: 0.78, walk: 'up', act: 'findRoots', shot: 'find-roots', gear: LIGHT, off: [0.5, 0.35, 0.65], beside: [0, 0.15, -0.15], room: [0.3, 0.7, 0.35, 0.35], words: {},
     what: 'They trudge on in the dark, and put their flashlight on what is ahead: roots, up through the floor. Their light goes out along one of them to its end. It is still growing, a few centimetres at a time' }],
+  CH: [{ id: 'shoe', visual: 'childShoe', clip: 'Find_Shoe', lead: [1.7, 0.6], walk: 'up', act: 'findShoe', shot: 'find-shoe', gear: LIGHT, off: [0.58], beside: [0.2], room: [1, 0.6, 0.4, 0.4], words: {},
+    what: 'They follow a child\'s tracks, and kneel where they stop: one small shoe, and its laces are still tied. They raise the light, and there are others, old ones, all pointing the same way. They look again, and there is only the mud' }],
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
     what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is split down the back like a cocoon. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };

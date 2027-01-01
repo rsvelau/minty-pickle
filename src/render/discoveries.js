@@ -416,7 +416,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     if (CLUES[d.visual].passing) anim.decal.visible = false;
     let yaw = group.rotation.y;
     const from = group.position.clone();
-    if (frame === 'trail') yaw -= Math.PI / 2;
+    if (frame === 'trail') yaw += (show.way ?? 0) - Math.PI / 2;      // (`way`: how far round from its own x axis the trail goes)
     else if (frame === 'leaf') {
       follow(anim);
       const leaf = anim.ctx.leaf;

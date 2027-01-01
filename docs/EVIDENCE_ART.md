@@ -145,6 +145,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | LH A Doorway That Repeats | approved 2027-01-01 |
 | PL Wandering Lights | approved 2027-01-01 |
 | RF Roots Grown Overnight | approved 2027-01-01 |
+| CH A Child's Shoe | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -503,13 +504,17 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### CH A Child's Shoe · `childShoe` · 5 sets
 *One small shoe, laces still tied, pointing away from home.*
-- **Fits:** the child-takers: the Adze, the Kappa (children who swim), the Kuchisake-onna (children walking
-  home), La Llorona, the Erlking.
-- **Place:** out of doors, within 2 spaces of a front door. The toe points away from it.
-- **Picture:** one small red sneaker, laces still tied, its toe pointing away from the nearest front door (the
-  board's, up to 2 spaces away). Its pair is nowhere.
-- **Wrong detail / beat:** the laces stir with no wind (continuous). Made 2.2× life size to read.
-- **Placeholder:** a red canvas shoe, white sole and bow loops, pointing away from the door.
+- **Idea:** a child got up in the night and walked out of the front door, one shoe on and one foot bare, letting go of everything on the way: a blanket,
+  a toy rabbit dragged by its ear. They stood still, both feet together; and there the tracks end, and the shoe stands. Nothing leads away.
+- **Fits:** the child-takers: the Adze, the Kappa, the Kuchisake-onna, La Llorona, the Erlking. No water, candy or song: nothing of who was waiting. No blood.
+- **Place:** out of doors, within 2 spaces of a front door; it all goes away from the door (`way`: from the door itself, if it's on this space).
+- **Picture:** mud from side to side of the space, rain standing in it; the tracks (their own small picture: the ground's is too coarse for a foot of 20 cm).
+- **Beat (14 s):** for a few seconds there are others: thirteen old shoes, of every kind, standing beyond it, all pointing the same way. Then only the one.
+- **Finding it** (`findShoe`, 7.5 s): they follow the tracks and kneel, a hand on the laces; raise the light, and it finds the others, only where it falls;
+  back to the shoe; up; and the light goes over the same ground again, and it is bare.
+- **Traps:** at true size a child's shoe can't be seen from the board: there it, the tracks and the rabbit are drawn larger (`uGrown`), and not in the scene.
+  The mud is drawn a little nearer than it is, so what stands in it must be too (`SOLID`), or its sole is buried.
+- **Budget:** ~1,950 triangles, 4 draw calls, two baked pictures (512 and 256 px).
 
 ### HR Long Wet Hair · `wetHair` · 6 sets
 *A strand wound round a door handle, wet, longer than anyone in town wears it.*

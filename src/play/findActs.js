@@ -460,6 +460,43 @@ function findRoots(kit) {
   };
 }
 
+// A Child's Shoe: their fingers on the laces, still tied; the light goes up, and across, and there are others, wherever it
+// falls (childShoe.js). Back to the one by their hand; they get up, and light the same ground again, and it is bare.
+function findShoe(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
+  const on = (a, r, v) => v.set(stop.x - r, 0.05, a + stop.z), [sa, sr] = show.shoe, palm = new THREE.Vector3();
+  let beat = null, dx = 0, dz = 0;
+  Object.assign(show, { beat: 0, zoom: 0, seen: 0 });
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.4 * over(t, ev.up, ev.up + 0.5);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); show.light(sa, sr, 0); return; }
+    // (No two of them are built alike: each kneels where it is the shoe that their own hand comes down on.)
+    if (t > ev.see && t < ev.raise) {
+      const k = Math.min(1, dt * 7), near = (v, by) => Math.max(-0.22, Math.min(0.22, v + by * k));
+      kit.where('R', palm); dx = near(dx, stop.x - sr - palm.x); dz = near(dz, sa - 0.02 + stop.z - palm.z);
+    }
+    kit.place(dz - back, 0, 0, true, dx);
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.35 }); });
+    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.2 }); });
+    kit.once('others', () => { kit.sound('atk-gasp', { gain: 0.6 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    const k = over(t, ev.see, ev.kneel), up = over(t, ev.raise, ev.others), down = over(t, ev.back, ev.back + 0.35), again = over(t, ev.again, ev.again + 0.45);
+    // (Out past the shoe; across, from one side of them to the other.)
+    const side = t < ev.again ? mix3(-0.5, 0.95, over(t, ev.others, ev.back - 0.15)) : mix3(0.7, -0.55, over(t, ev.again + 0.4, ev.bare));
+    on(sa, sr, beam).lerp(on(show.far, sr + side, to), up * (1 - down) + again);
+    torch(beam, 0, k, 0.8);
+    show.light(beam.z - stop.z, stop.x - beam.x, 1.9 * k, 0.55 + 0.55 * (up * (1 - down) + again));
+    show.seen = t < ev.back + 0.3 ? up : 0;
+    // (Down by the shoe with them, and along the ground past it; and back as they get up.)
+    show.close.at = [sr + 0.1, 0.2, -sa - 0.45]; show.close.from = [sr + 1.05, 0.62, -sa + 0.72];
+    show.zoom = 0.9 * over(t, ev.see + 0.3, ev.touch) * (1 - over(t, ev.up - 0.1, ev.again + 0.2));
+    kit.lit(0xe0d0b0, 0.004 * k);
+  };
+}
+const mix3 = (a, b, u) => a + (b - a) * u;
+
 // Mirrors Turned to the Wall: one of them turned round, and looked into; and it turns its back again, on its own cord.
 function findMirrors(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), next = new THREE.Vector3(), deep = stop.z - show.out;
@@ -671,4 +708,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

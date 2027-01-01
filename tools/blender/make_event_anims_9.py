@@ -255,6 +255,17 @@ def find_roots():
             (4.0, s(12, (20, -30), low(-0.2), y=-0.04, k=0.35, R=near, turn=-22)), (4.9, s(11, (20, -30), low(-0.2), y=-0.03, k=0.4, R=near, turn=-22)), (5.6, s(12, (20, -30), low(-0.2), y=-0.04, k=0.35, R=near, turn=-22))]
 
 
+def find_shoe():
+    """Along the tracks with the light; down on a knee, two fingers to the laces. The light goes up from it and across, and their head with it, the hand drawn in. Back to the shoe; up; the light on the same ground again: across it, and it is bare. They stand there, ready."""
+    k = lambda lean, look, R, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz)), sh)
+    drawn = ((-0.04, 0.24, 0.92), *CHEST[1:])
+    up = P(H(P(body(4, 0, (6, 0), loc=(0, -0.02, -0.12)), legs("R", 30, 34)), R=WARD(0.24, 1.2), L=LIT(0, -0.1)), {})
+    away = lambda look, dx=0.0, z=-0.05, sh=0.7: _shock(H(P(body(-3, 0, look, loc=(0, 0, z)), legs("L", 24, 22, 5)), L=LIT(dx, -0.06), R=CHEST), sh)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, stand(8, (28, 4), z=-0.03, L=LOW)), (0.9, k(24, (18, 4), FLAT(0.42, 0.42))), (1.25, k(58, (0, 4), FLAT(0.5, 0.16), -0.15)), (1.6, k(102, (-34, 6), FLAT(0.47, -0.04), -0.4)),
+            (1.95, k(103, (-35, 4), FLAT(0.47, -0.05), -0.4)), (2.25, k(27, (-10, 10), FLAT(0.45, 0.32), 0.05, 0.4)), (2.6, k(21, (-16, 14), drawn, 0.08, 0.9)), (3.05, k(20, (-15, -4), drawn, 0.08, 0.9)), (3.45, k(20, (-14, -20), drawn, 0.08, 0.9)),
+            (3.75, k(26, (12, 2), drawn, 0.0, 0.8)), (4.1, _shock(up, 0.9)), (4.45, away((6, -14), -0.06)), (4.8, away((6, -10), -0.05)), (5.2, away((6, 10), 0.05)), (5.8, away((5, 4), 0.02, sh=0.5))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -285,6 +296,7 @@ CLIPS = {
     "Find_Soil": (5.7, {"see": 0.15, "kneel": 1.2, "touch": 1.5, "look": 1.8, "gives": 2.62, "back": 2.85, "up": 3.3, "still": 4.0, "short": 3.35}, find_soil),
     "Find_Lights": (5.7, {"see": 0.25, "reach": 0.7, "draw": 1.35, "step": 1.8, "in": 2.1, "out": 2.2, "up": 2.85, "look": 3.6, "short": 3.35}, find_lights),
     "Find_Roots": (5.6, {"on": 0.72, "see": 0.85, "creep1": 1.1, "along": 1.9, "creep2": 2.7, "tip": 3.1, "creep3": 4.2, "short": 3.3}, find_roots),
+    "Find_Shoe": (5.8, {"see": 0.2, "kneel": 1.0, "touch": 1.55, "raise": 2.05, "others": 2.45, "back": 3.5, "up": 3.85, "again": 4.25, "bare": 5.3, "short": 3.4}, find_shoe),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

@@ -44,6 +44,7 @@ import { frostHands } from './clues/frostHands.js';
 import { emptyBarricade } from './clues/emptyBarricade.js';
 import { repeatingDoor } from './clues/repeatingDoor.js';
 import { overnightRoots } from './clues/overnightRoots.js';
+import { childShoe } from './clues/childShoe.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -271,26 +272,7 @@ export const CLUES = {
 
   overnightRoots,     // RF Roots Grown Overnight (clues/overnightRoots.js)
 
-  // CH A Child's Shoe: one small shoe, laces still tied, pointing away from home. The space turns toward the
-  // nearest front door (its local +x); the toe points the other way. Beat: the laces stir with no wind.
-  childShoe: {
-    paint(g, r) {
-      g.fillStyle = 'rgba(40,30,20,0.35)';   // small scuffs leading away from the door
-      for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(170 - k * 26, 128 + (k % 2 ? 8 : -8), 6, 3.5, 0, 0, TAU); g.fill(); }
-      specks(g, r, 20, 'rgba(30,24,16,0.4)', 60, 90, 140, 80, 1.5);
-    },
-    prop(k, P) {
-      const shoe = k.group(P, -0.4, GROUND, 0.1, Math.PI + 0.25);   // toe pointing away from the door
-      shoe.scale.setScalar(2.2);                                     // twice life size, to read
-      k.box(shoe, k.lit('#e8e4dc'), 0.42, 0.05, 0.18, 0, 0, 0);
-      k.add(shoe, new THREE.CapsuleGeometry(0.075, 0.24, 3, 8), k.lit('#b02028'), 0.02, 0.1, 0, 0, 0, Math.PI / 2);
-      k.box(shoe, k.lit('#8a1820'), 0.14, 0.12, 0.16, -0.12, 0.05, 0);
-      const lace = k.lit('#f4f2ee'), bow = k.group(shoe, 0.02, 0.19, 0);
-      const loops = [-1, 1].map((s) => k.add(bow, new THREE.TorusGeometry(0.035, 0.008, 4, 10), lace, 0, 0, s * 0.03, Math.PI / 2, 0, s * 0.6));
-      k.tube(bow, lace, [[0, 0, 0], [0.05, -0.04, 0.05], [0.08, -0.1, 0.06]], 0.006, 6);
-      return (t) => loops.forEach((l, i) => { l.rotation.y = Math.sin(t * 2.3 + i * 2) * 0.35; });
-    },
-  },
+  childShoe,          // CH A Child's Shoe (clues/childShoe.js)
 
   // HR Long Wet Hair: a strand wound round the handle of the board's own door, wet, longer than anyone in town
   // wears it; it follows the leaf. Beat: it drips, steadily, onto a dry floor.
