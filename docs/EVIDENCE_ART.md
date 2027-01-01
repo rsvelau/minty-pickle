@@ -149,7 +149,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PL Wandering Lights | approved 2027-01-01 |
 | RF Roots Grown Overnight | approved 2027-01-01 |
 | CH A Child's Shoe | approved 2027-01-01 |
-| HR Long Wet Hair | built with its scene, awaiting approval |
+| HR Long Wet Hair | approved 2027-01-01, live with its scene |
 
 ## Palette
 
@@ -522,7 +522,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Budget:** ~1,950 triangles, 4 draw calls, two baked pictures (512 and 256 px).
 
 ### HR Long Wet Hair · `wetHair` · 6 sets
-*A strand wound round a door handle, wet, longer than anyone in town wears it.*
+*Long black hair, dripping wet, wound round a door handle. It is coming out of the lock.*
 - **Fits:** the long-haired women of the water and the night: the Banshee (combing it), the White Lady, the
   Pontianak, the Weeping Kappa (its cousin clue, from La Llorona), the Kuchisake-onna, La Llorona.
 - **Place:** a space with a door on one side. On the board's own door, round its knob, on this side.

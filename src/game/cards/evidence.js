@@ -75,7 +75,7 @@ export const OBSERVATIONS = {
   CH: { label: 'A Child\'s Shoe', visual: 'childShoe', place: 'nearFrontDoor',
     text: 'A child\'s shoe, laces still tied, pointing away from home. Beyond it stand others, much older, all pointing the same way.' },
   HR: { label: 'Long Wet Hair', visual: 'wetHair', place: 'door',
-    text: 'A strand wound round a door handle, wet, longer than anyone in town wears it.' },
+    text: 'Long black hair, dripping wet, wound round a door handle. It is coming out of the lock.' },
   PB: { label: 'Blood With No Body', visual: 'woundlessBlood', place: 'any',
     text: 'A pool with no trail and no victim. Fresh drops still fall into it out of the empty air.' },
   SY: { label: 'Torn Open From Above', visual: 'skyTorn', place: 'byBuilding',
