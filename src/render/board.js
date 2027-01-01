@@ -19,12 +19,13 @@ import { BUILDING_TYPES, buildingTypes, frontDoor, roomIds, roomTypes, typeAt } 
 import { anyDoor } from '../game/doors.js';
 import { flickerize } from './dread.js';
 import { DOOR_AJAR, doorInward, doorLeafPose } from './doorPose.js';
-import { KNOB_OUT, LEAF_T, RAIL_OUT } from './doorSize.js';
+import { LEAF_T } from './doorSize.js';
+import { KNOB, doorLeafGeometry, doorLook, knobsGeometry, looksChanged, setLook, setPlate, trimOf } from './doorSkin.js';
 import { colLabel, parseEdgeKey, isLandmark, FOLLOW_GROUND } from '../core/state.js';
 import { m } from '../core/scale.js';
 import { BASE, BED_H, DECK_T, DECK_TOP, DOOR_H, DOOR_W, FLOOR_H, PALETTE, RAIL_H, SUB_LOOK, TILE, WALL_FULL, HOME_WALL, WALL_LOW, WALL_T, WATER_Y, grid, hoverIndex, rand32, ui } from '../app/config.js';
 import { play } from '../play/playView.js';
-import { BUILDING_STYLES, INTERIOR_STYLES, TYPE_EXTERIORS, TYPE_INTERIORS, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow, markShadows, wake } from './scene.js';
+import { BUILDING_STYLES, INTERIOR_STYLES, TYPE_EXTERIORS, TYPE_INTERIORS, board, bridgeDepthMat, buildingSeeds, buildingStyle, cellToWorld, deckMat, doorMat, knobMat, frameMat, glassDarkMat, glassLitMat, groundHole, innerGroundMat, interiorStyle, outerGroundMat, outerHole, poolGeo, poolMat, railMat, scene, slabMat, tileGeoBase, tileMat, unitBoxGeo, wallMat, resetShadowWindow, markShadows, wake } from './scene.js';
 import { buildRain, buildSurroundings, firGeo, firMat, refreshCoast } from './surroundings.js';
 import { lampsOn, lightLevels, makeLabel, mixHex, refreshAll, tmpColor, tmpMatrix, tmpPos, tmpQuat, tmpScale } from './tileLook.js';
 
@@ -38,7 +39,7 @@ export function __set_markerHidden(v) { markerHidden = v; return v; }
 // Run once at startup (called from src/main.js, in order).
 export function init() {
   foundationMat = new THREE.MeshLambertMaterial({ color: '#615b51' });
-  for (const mat of [wallMat, doorMat, frameMat, glassDarkMat, glassLitMat, foundationMat]) terrainify(mat, { none: true }); // street surfaces: lanes, lines, sidewalks (src/street.js)
+  for (const mat of [wallMat, doorMat, knobMat, frameMat, glassDarkMat, glassLitMat, foundationMat]) terrainify(mat, { none: true }); // street surfaces: lanes, lines, sidewalks (src/street.js)
   deckVisible = new Uint8Array(0);
   water = createWaterSurface();
   scene.add(water.mesh);
@@ -89,7 +90,7 @@ export function showAids(on) {
   markers.setVisible(on && ui.showMarkers && !ui.hideMarkers);
   labelGroup.visible = on && !ui.hideMarkers && ui.labels;
 }
-export let walls, doorLeaves, frames, doorMarks, glassDark, glassLit, foundations;
+export let walls, doorLeaves, doorKnobs, frames, doorMarks, glassDark, glassLit, foundations;
 // Each door's leaf as drawn (edge key → { swing, leafH }, null where no leaf hangs: boarded, breached), the wall
 // height, and the floor an edge's pieces stand on (cells, final: walls are placed on the CPU, not by the terrain
 // shader): what a clue dressing a real door or wall follows (render/discoveries.js).
@@ -255,14 +256,16 @@ export function buildBoard() {
   wallGeo.setAttribute('aEndColor', new THREE.InstancedBufferAttribute(new Float32Array(wallN * 3), 3));
   wallGeo.setAttribute('aEnd', new THREE.InstancedBufferAttribute(new Float32Array(wallN * 2), 2));
   walls = new THREE.InstancedMesh(wallGeo, wallMat, wallN);
-  doorLeaves = new THREE.InstancedMesh(unitBoxGeo, doorMat, maxEdges * 2);
+  doorLeaves?.geometry.dispose(); doorKnobs?.geometry.dispose();
+  doorLeaves = new THREE.InstancedMesh(doorLeafGeometry(unitBoxGeo, maxEdges * 4), doorMat, maxEdges * 4);      // (a leaf, and the three sides of its frame)
+  doorKnobs = new THREE.InstancedMesh(knobsGeometry(maxEdges), knobMat, maxEdges);
   frames = new THREE.InstancedMesh(unitBoxGeo, frameMat, maxEdges * 9);
   doorMarks = new THREE.InstancedMesh(unitBoxGeo, frameMat, maxEdges * 4);      // (on their own: a scene hides them, showAids)
   foundations = new THREE.InstancedMesh(unitBoxGeo, foundationMat, maxEdges);
   glassDark = new THREE.InstancedMesh(unitBoxGeo, glassDarkMat, maxEdges);
   glassLit = new THREE.InstancedMesh(unitBoxGeo, glassLitMat, maxEdges);
   glassDark.renderOrder = glassLit.renderOrder = 3;
-  for (const mesh of [walls, doorLeaves, frames, doorMarks, glassDark, glassLit, foundations]) {
+  for (const mesh of [walls, doorLeaves, doorKnobs, frames, doorMarks, glassDark, glassLit, foundations]) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.raycast = () => {};
@@ -456,7 +459,7 @@ export function refreshPropsAndWalls() {
   // the outer walls' height or the inner ones' (lower, so they don't hide the aisles).
   const H0 = lowWalls() ? WALL_LOW : WALL_FULL;
   let H = H0;
-  let nw = 0, nd = 0;
+  let nw = 0, nd = 0, nk = 0;
   // Each edge takes the style of the building it belongs to (the indoor cell
   // on either side); edges with no building beside them use their own hash.
   const seeds = buildingSeeds();
@@ -488,6 +491,13 @@ export function refreshPropsAndWalls() {
     faceNeg = sa >= 0 ? inside(sa, grid.index(ca.x, ca.y)) : sb >= 0 ? outside(sb) : style;
     facePos = sb >= 0 ? inside(sb, grid.index(cb.x, cb.y)) : sa >= 0 ? outside(sa) : style;
     faceEnd = sa >= 0 && sb < 0 ? facePos : faceNeg;   // an end shows at an outside corner: the outdoor look
+  };
+  // A door's look: the building's front door, where only one side of it is indoors; else the doors of the room it opens into.
+  const lookOfDoor = (o, x, y) => {
+    const [ca, cb] = grid.edgeCells(o, x, y), sa = seedOf(ca), sb = seedOf(cb), at = sb >= 0 ? cb : ca, s = sb >= 0 ? sb : sa;
+    if (s < 0) return doorLook(null, x + y, true, x * 31 + y);
+    const front = sa < 0 || sb < 0;
+    return doorLook(front ? types.get(s) : typeAt(grid, grid.index(at.x, at.y)), s, front, x * 31 + y * 17 + (o === 'v' ? 7 : 0));
   };
   let EY = 0, DROP = 0; // current edge: floor level, and how far the ground falls below it
   let ENDS = [0, 0];    // current edge: how far its wall runs past the corner at each end (wallEnds)
@@ -554,8 +564,8 @@ export function refreshPropsAndWalls() {
     strip(frames, nf++, cx, cz, 0, DOOR_W, FLOOR_H + DOOR_H - m(0.01), FLOOR_H + DOOR_H + m(0.02), WALL_T * 0.98, vertical, '#2e2118');
   };
   const PLY = '#a08660', PLANK = '#6e5638';
-  // Doors: casing and rails in dark wood like the clue doors; the mark under the door, green open, red locked.
-  const DOOR_CASING = '#4a3020', DOOR_RAIL = '#2e2118', DOOR_OPEN_MARK = '#4fc46a', DOOR_LOCKED_MARK = '#d0382c';
+  // Doors: what they are made of is the building's (render/doorSkin.js); the mark under the door, green open, red locked.
+  const DOOR_OPEN_MARK = '#4fc46a', DOOR_LOCKED_MARK = '#d0382c';
   // Elemental doors (a door blocked with Iron or Silver Equipment...): its planks in the element's colour, with a
   // band across, so the team can tell which doors bite back at a monster weak to them.
   const ELEMENT_TINT = { silver: '#dfe6ef', iron: '#7b8692', fire: '#e2622a', salt: '#f1ece0', holy: '#f3d36b', crystal: '#9b5cff' }   // Magic: violet;
@@ -716,7 +726,7 @@ export function refreshPropsAndWalls() {
       continue;
     }
     // Door: wall either side of a centred opening.
-    const side = (TILE - DOOR_W) / 2;
+    const side = (TILE - DOOR_W) / 2, look2 = lookOfDoor(o, x, y);
     aroundDoor(cx, cz, side, vertical);
     if (type === 'breachedDoor') {
       // Breached: an empty doorway, the smashed leaf flat on the floor inside
@@ -736,6 +746,7 @@ export function refreshPropsAndWalls() {
         tmpQuat,
         tmpScale.set(DOOR_W * 0.92, leafH, m(LEAF_T)),
       );
+      setLook(doorLeaves.geometry, nd, look2);
       doorLeaves.setMatrixAt(nd++, tmpMatrix);
       const along = -DOOR_W / 2 + 0.03;
       tmpMatrix.compose(
@@ -759,15 +770,8 @@ export function refreshPropsAndWalls() {
     const swing = type === 'door' ? DOOR_AJAR * doorInward(grid, o, x, y) : oneWay && !underAttack ? DOOR_AJAR * sign : 0;
     const leafH = Math.min(DOOR_H, H) * 0.98;
     const pose = doorLeafPose(o, x, y, grid.cols, grid.rows, swing);
-    const own = [[doorLeaves, nd, nd + 1], [frames, nf, nf]];     // (the leaf's own boxes, for a clue that hangs another in its place)
-    doorShown.set(k, { swing, leafH, hang: hanger(own) });
-    // Rotated box into the frames mesh (instance colour); x along `rot`'s axis.
-    const mark = (px, py, pz, sx, sy, sz, rot, colour) => {
-      if (nf >= frames.instanceMatrix.count) return;
-      tmpMatrix.compose(tmpPos.set(px, py + EY, pz), tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rot), tmpScale.set(sx, sy, sz));
-      frames.setMatrixAt(nf, tmpMatrix);
-      frames.setColorAt(nf++, tmpColor.set(colour));
-    };
+    const own = [[doorLeaves, nd, nd + 1], [doorKnobs, nk, nk]];     // (the leaf's own boxes, for a clue that hangs another in its place)
+    doorShown.set(k, { swing, leafH, look: look2, hang: hanger(own) });
     // The marks that tell the player which door is which: on the floor, in colour. Nobody in the town sees them.
     const aid = (px, py, pz, sx, sy, sz, rot, colour) => {
       if (nm >= doorMarks.instanceMatrix.count) return;
@@ -776,27 +780,27 @@ export function refreshPropsAndWalls() {
       doorMarks.setColorAt(nm++, tmpColor.set(colour));
     };
     const edgeRot = vertical ? Math.PI / 2 : 0; // a box's x axis along the edge
-    // A part of the leaf, `u` along it from the hinge, standing from `v0`.
-    const onLeaf = (u, v0, w, h, depth, colour) => mark(pose.hx + pose.dx * u, FLOOR_H + v0, pose.hz + pose.dz * u, w, h, depth, pose.angle, colour);
     tmpMatrix.compose(
       tmpPos.set(pose.hx + pose.dx * DOOR_W / 2, FLOOR_H + EY, pose.hz + pose.dz * DOOR_W / 2),
       tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, pose.angle),
       tmpScale.set(DOOR_W * 0.98, leafH, m(LEAF_T)),
     );
+    setLook(doorLeaves.geometry, nd, look2);
     doorLeaves.setMatrixAt(nd++, tmpMatrix);
-    const rail = Math.min(m(0.07), leafH * 0.08);
-    onLeaf(DOOR_W / 2, leafH * 0.3, DOOR_W * 0.72, rail, m(LEAF_T + 2 * RAIL_OUT), DOOR_RAIL);
-    onLeaf(DOOR_W / 2, leafH * 0.7, DOOR_W * 0.72, rail, m(LEAF_T + 2 * RAIL_OUT), DOOR_RAIL);
-    if (leafH > m(1.1)) onLeaf(DOOR_W - m(0.14), m(0.95), m(0.09), m(0.09), m(2 * KNOB_OUT), '#c9a23a');   // the knob, on both faces
-    own[1][2] = nf;
+    if (leafH > m(1.1)) {      // its knob, on both faces
+      tmpMatrix.compose(tmpPos.set(pose.hx + pose.dx * m(KNOB.u), FLOOR_H + EY + m(KNOB.v), pose.hz + pose.dz * m(KNOB.u)), tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, pose.angle), tmpScale.setScalar(m(1)));
+      doorKnobs.setMatrixAt(nk, tmpMatrix); doorKnobs.setColorAt(nk, tmpColor.set(look2.knob)); setPlate(doorKnobs.geometry, nk++, look2);
+    }
+    own[1][2] = nk;
     // The casing: two jambs and a head, standing a little proud of the wall on both faces.
     const top = Math.min(DOOR_H, H);
-    const post = m(0.12);
+    const post = m(0.12), trim = trimOf(look2);
+    const cased = (px, py, pz, sx, sy, sz) => { tmpMatrix.compose(tmpPos.set(px, py + EY, pz), tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, edgeRot), tmpScale.set(sx, sy, sz)); setLook(doorLeaves.geometry, nd, trim); doorLeaves.setMatrixAt(nd++, tmpMatrix); };
     for (const s of [-1, 1]) {
       const along = s * (DOOR_W / 2 + post / 2);
-      mark(cx + (vertical ? 0 : along), FLOOR_H, cz + (vertical ? along : 0), post, H > DOOR_H ? DOOR_H + post : top, WALL_T * 1.5, edgeRot, DOOR_CASING);   // (up through the head, so the join doesn't show)
+      cased(cx + (vertical ? 0 : along), FLOOR_H, cz + (vertical ? along : 0), post, H > DOOR_H ? DOOR_H + post : top, WALL_T * 1.5);   // (up through the head, so the join doesn't show)
     }
-    if (H > DOOR_H) mark(cx, FLOOR_H + DOOR_H, cz, DOOR_W + 2 * post, post, WALL_T * 1.5, edgeRot, DOOR_CASING);
+    if (H > DOOR_H) cased(cx, FLOOR_H + DOOR_H, cz, DOOR_W + 2 * post, post, WALL_T * 1.5);
     // The floor on each side of the doorway (0: the west/north cell, 1: the east/south one), relative to EY: the
     // floor inside, or the ground outside where that stands higher (a front door's pavement, a street).
     const sideFloor = grid.edgeCells(o, x, y).map((c) => {
@@ -827,7 +831,7 @@ export function refreshPropsAndWalls() {
       }
     }
     // Only a shut door shows it (an open or ajar one is never bashed).
-    if (underAttack) damage(k, cx, cz, vertical, DOOR_W, 0, Math.min(DOOR_H, H), bashed.get(k), m(LEAF_T + 4 * RAIL_OUT));
+    if (underAttack) damage(k, cx, cz, vertical, DOOR_W, 0, Math.min(DOOR_H, H), bashed.get(k), m(LEAF_T + 0.048));
   }
   // Levelled buildings on slopes: stone foundation where the ground outside
   // is lower, retaining wall where it is higher (the building is dug in).
@@ -870,11 +874,13 @@ export function refreshPropsAndWalls() {
   walls.count = nw;
   for (const k of ['aWallTex', 'aPosTex', 'aNegColor', 'aPosColor', 'aEndColor', 'aEnd']) wa[k].needsUpdate = true;
   doorLeaves.count = nd;
+  doorKnobs.count = nk;
   frames.count = nf;
   doorMarks.count = nm;
   glassDark.count = ngd;
   glassLit.count = ngl;
-  for (const mesh of [walls, doorLeaves, frames, doorMarks, glassDark, glassLit]) {
+  looksChanged(doorLeaves.geometry); doorKnobs.geometry.attributes.aPlate.needsUpdate = true;
+  for (const mesh of [walls, doorLeaves, doorKnobs, frames, doorMarks, glassDark, glassLit]) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();

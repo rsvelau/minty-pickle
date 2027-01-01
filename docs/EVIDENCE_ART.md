@@ -19,7 +19,10 @@ Casebook has it.
   Whoever found it is put before it on a cut, where there's clear floor, and back after; if its picture is in another
   space, that's where the scene is (no trail then).
 - A clue marked `passing` leaves nothing on the board. The others stay, as they are.
-- A door is 7 cm thick (`src/render/doorSize.js`; it was 21): whatever is on a door takes its face, rails and knob from there.
+- A door is 7 cm thick (`src/render/doorSize.js`; it was 21): whatever is on a door takes its face and knob from there. Its face is flat.
+- What a door is made of is its building's (`src/render/doorSkin.js`, 2027-01-01): a front door and the doors inside, each its own make
+  (panels, planks with strap hinges, a ward's kick plate), wood, paint, wear and old knob. A clue with a leaf of its own skins it with
+  `skinLeaf(material, c.doorLook)`; never a door colour of its own. All of them side by side: `/tools/clue-sheet/doors.html` in the dev server.
 - About 8 seconds at most, and 4 for the short one. It must be true of every holder, and never hint which.
 - See one: Extras → Cutscenes → Evidence, or `__reviewFinds('EY', ['eyes', short 0/1, seat, space])`.
 - A clue with a beat of its own does it in the scene when the act says (`show.beat`, seconds into it), and by the clock on

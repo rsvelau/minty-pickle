@@ -6,11 +6,11 @@
 //
 // How it got there: nothing was brought; a way out of this room that comes back to it. No glow, no colours: it is the ordinary room, only each one a little darker and further gone.
 // A locked door stays shut (the rules): a panel of it is split out, and the same is seen through the hole. Then the door is whole.
-import { HALF_T, KNOB_OUT, RAIL_OUT } from '../doorSize.js';
+import { HALF_T } from '../doorSize.js';
+import { KNOB as AT, doorLook, knobGeometry, knobMaterial, skinLeaf } from '../doorSkin.js';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const WIDE = 1.176, HIGH = 2.058, RAILS = [0.617, 1.441], KNOB = [1.06, 0.995];
+const WIDE = 1.176, HIGH = 2.058, KNOB = [1.06, 0.995];
 export const APART = 4.2, ROOMS = 3;      // metres from one doorway to the next; how many are drawn (past them it is dark)
 // A panel split out of a locked one, along its grain: metres from its middle.
 const HOLE = { x: 0.06, y: 1.1, w: 0.4, h: 0.56 }, SPLIT = [[-0.13, -0.17], [-0.115, -0.25], [-0.085, -0.19], [-0.06, -0.275], [-0.03, -0.2], [0.0, -0.23], [0.035, -0.15], [0.06, -0.26], [0.1, -0.17], [0.125, -0.2], [0.15, -0.06], [0.14, 0.05], [0.16, 0.14], [0.13, 0.13], [0.115, 0.24], [0.085, 0.15], [0.055, 0.2], [0.03, 0.275], [0.0, 0.18], [-0.035, 0.22], [-0.055, 0.13], [-0.09, 0.2], [-0.12, 0.1], [-0.15, 0.06], [-0.14, -0.05]];
@@ -88,12 +88,10 @@ export const repeatingDoor = {
   paint() {},
   prop(k, P, c) {
     const locked = c.edge === 'lockedDoor'; c.ownLeaf = true;
-    const swung = k.group(c.wall), wood = new THREE.MeshLambertMaterial({ color: '#8a5a34', emissive: '#2e1a0c' }), dark = new THREE.MeshLambertMaterial({ color: '#2e2118', emissive: '#0c0705' }), brass = new THREE.MeshLambertMaterial({ color: '#d8a838', emissive: '#4a3408' });
+    const swung = k.group(c.wall), look = c.doorLook ?? doorLook(null, 0, false), wood = k.ground(skinLeaf(new THREE.MeshLambertMaterial(), look));
     swung.position.x = -0.6;
-    const box = (m, x, y, z, w, h, d) => { const o = k.add(swung, new THREE.BoxGeometry(w, h, d), m, x, y, z); o.castShadow = o.receiveShadow = true; return o; };
-    const slab = box(wood, WIDE / 2, HIGH / 2, 0, WIDE, HIGH, HALF_T * 2);
-    k.add(swung, mergeGeometries(RAILS.map((y) => new THREE.BoxGeometry(WIDE * 0.9, 0.07, HALF_T * 2 + RAIL_OUT * 2).translate(WIDE / 2, y, 0))), dark);
-    if (!locked) box(brass, KNOB[0], KNOB[1], 0, 0.09, 0.09, KNOB_OUT * 2);
+    const slab = k.add(swung, new THREE.BoxGeometry(WIDE, HIGH, HALF_T * 2).translate(WIDE / 2, HIGH / 2, 0), wood); slab.castShadow = slab.receiveShadow = true;
+    k.add(swung, knobGeometry(), k.ground(knobMaterial(look)), AT.u, AT.v, 0);
     const win = locked ? { ...HOLE, z: HALF_T + 0.004 } : { ...OPEN, z: -0.13 };
     const door = opening(win, locked), hole = [door]; c.wall.add(door);
     if (locked) {      // the wood torn round it: pale splinters, long up and down, and darker where it broke deepest
@@ -110,7 +108,7 @@ export const repeatingDoor = {
       const there = swung.visible && (own || !show.gone) && (locked || -swung.rotation.y > 0.01); for (const o of hole) o.visible = there;
       const w = t % 13, L = door.userData.lights; if (own) { L[0] = 1; L[1] = w > 9 && w < 10.6 ? 0.04 : 1; L[2] = 1; } else show.lights.forEach((q, i) => { L[i] = q; });
       door.userData.live = !own; door.userData.most = own ? 2 : ROOMS;
-      slab.material.emissive.set('#2e1a0c').multiplyScalar(1 + 2.2 * (own ? 0 : show.torch));
+      wood.userData.lift.value = 0.13 * (1 + 2.2 * (own ? 0 : show.torch));
     };
   },
 };

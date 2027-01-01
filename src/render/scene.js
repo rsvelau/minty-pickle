@@ -13,6 +13,7 @@ import { buildingIds } from '../core/buildings.js';
 import { BED_H, DECK_TOP, INSET, TILE, grid, hoverIndex } from '../app/config.js';
 import { applyControlBindings } from '../app/controls.js';
 import { hoverEdge } from '../editor/walls.js';
+import { boardDoorMaterial, knobMaterial } from './doorSkin.js';
 import { setForestDensity } from './surroundings.js';
 import { makeRadialTexture } from './textures.js';
 import { OPEN_SEA_GLSL, coastUniforms } from './openSea.js';
@@ -22,7 +23,7 @@ export let container, renderer, scene, SKY, FOG, camera;
 export let controls, board, hemi, moon, QUALITY, qualityName;
 export let quality, slabMat, groundMat, groundHole, outerHole, innerGroundMat;
 export let outerGroundMat, tileGeoBase, tileMat, deckMat, railMat, bridgeDepthMat;
-export let poolMat, poolGeo, unitBoxGeo, wallMat, doorMat, frameMat;
+export let poolMat, poolGeo, unitBoxGeo, wallMat, doorMat, knobMat, frameMat;
 export let glassDarkMat, glassLitMat, FRAME_COLOURS, BUILDING_STYLES, INTERIOR_STYLES;
 // Finishes only a building type wears (src/core/buildings.js), never dealt to
 // generic buildings, so adding one leaves every other building's look as it was.
@@ -296,8 +297,9 @@ export function init() {
   // walls and floors, sometimes only a few centimetres off: drawn pulled a hair toward the camera, so they
   // always win against the surface behind them instead of flickering (as the landmarks' decals do).
   const AHEAD = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
-  // Door leaves: stained wood, like the doors the clues hang on (src/render/clues.js), lifted a little to read at night.
-  doorMat = new THREE.MeshLambertMaterial({ color: '#8a5a34', emissive: '#2e1a0c', ...AHEAD });
+  // Door leaves and their frames: aged wood and paint, by building; and their knobs (render/doorSkin.js).
+  doorMat = boardDoorMaterial(AHEAD);
+  knobMat = knobMaterial(null, AHEAD);
   // Storefront windows: painted frames (instance colour), and glass that is
   // dark, or glows warm when light reaches either side.
   frameMat = new THREE.MeshLambertMaterial({ color: '#ffffff', ...AHEAD });

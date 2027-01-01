@@ -7,7 +7,8 @@
 // The marks are no one's in particular (blows, scores every way, wood torn out: never four in a row, that is CM). No blood, no body.
 // The leaf is the clue's own, in place of the board's (`ownLeaf`: render/board.js takes its own away), the same wood, so that its holes are
 // holes. It opens into this room, being barricaded from in here. A locked one stays shut: the rules say so, and it is seen from beyond.
-import { HALF_T, KNOB_OUT, LEAF_T, RAIL_OUT } from '../doorSize.js';
+import { HALF_T, LEAF_T } from '../doorSize.js';
+import { KNOB as AT, doorLook, knobGeometry, knobMaterial, skinLeaf } from '../doorSkin.js';
 import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin } from './relief.js';
 
@@ -44,7 +45,7 @@ const PAINT = {
 
 // --- the door: its other side, and this one ------------------------------------------------------------------------------------------------
 // In metres, as the board makes it: u along it from its hinge, v up it.
-const WIDE = 1.176, HIGH = 2.058, RAILS = [0.617, 1.441], KNOB = [1.06, 0.995];
+const WIDE = 1.176, HIGH = 2.058, KNOB = [1.06, 0.995];
 const OUTER = [0, 0, 288, 512], INSIDE = [288, 0, 224, 400], TORN = [288, 400, 224, 112];
 // The holes right through it, and what is gone from its edges. Wood breaks along its grain: long up and down, with splinters
 // left standing in it at the top and the foot, and short breaks across.
@@ -64,8 +65,7 @@ const SCORES = Array.from({ length: 58 }, (_, i) => { const a = -Math.PI / 2 + (
 const BLOWS = Array.from({ length: 17 }, (_, i) => { const a = rnd(i, 25) * Math.PI, l = 0.04 + 0.1 * rnd(i, 26), u = 0.1 + 0.95 * rnd(i, 21), v = 0.25 + 1.55 * rnd(i, 22); return { u, v, x: u + Math.cos(a) * l, y: v + Math.sin(a) * l, w: 0.014 + 0.022 * rnd(i, 23), deep: 1 }; });
 // (Below nought: a score, not a blow.)
 const depthAt = (u, v, d) => { let h = 0; for (const s of SCORES) { if (u < Math.min(s.u, s.x) - 0.02 || u > Math.max(s.u, s.x) + 0.02 || v < Math.min(s.v, s.y) - 0.02 || v > Math.max(s.v, s.y) + 0.02) continue; const q = seg(u, v, s.u, s.v, s.x, s.y); if (q < 0.02) h = Math.max(h, s.deep * (1 - step(0.35 * s.w, s.w * 1.3, q))); } const line = h; for (const s of BLOWS) { if (Math.abs(u - s.u) > 0.2 || Math.abs(v - s.v) > 0.2) continue; const q = seg(u, v, s.u, s.v, s.x, s.y) + 0.012 * (noise(u * 60, v * 22) - 0.5); h = Math.max(h, 1 - step(0.2 * s.w, s.w, q)); } h = Math.max(h, 1.1 * (1 - step(0.0, 0.105, d + 0.07 * (noise(u * 70, v * 9) - 0.5)))); return h > line ? h : -h; };
-const LEAF = lin('#8a5a34'), LEAF_DARK = LEAF.map((q) => q * 0.4), PULP = lin('#a98a5e'), STAIN = lin('#3a281a');
-const bareLeaf = (u, v) => LEAF.map((q) => q * (0.86 + 0.22 * grain(v * 0.7, u)));
+const PULP = lin('#a98a5e'), STAIN = lin('#3a281a');
 // How deep the far side is cut, a row at a time, kept: each spot is lit by the ones above and beside it.
 function cutRows() {
   const rows = new Map();
@@ -75,20 +75,20 @@ function cutRows() {
   };
 }
 function paintDoor(name, i, j, w, h, cut) {
-  if (name === 'torn') { const u = i / w, v = j / h; return blend(PULP, STAIN, 0.75 * noise(u * 6, v * 60) + 0.35 * noise(u * 30, v * 9)).map((q) => q * 0.72); }
+  if (name === 'torn') { const u = i / w, v = j / h; return blend(PULP, STAIN, 0.75 * noise(u * 6, v * 60) + 0.35 * noise(u * 30, v * 9)).map((q) => q * 0.72).concat(0); }
   const u = i / w * WIDE, v = j / h * HIGH;
-  if (name === 'inside') { const d = toLost(u, v); const crack = 1 - step(0.0, 0.05, d + 0.05 * (noise(u * 60, v * 8) - 0.5)); return blend(bareLeaf(u, v), PULP, 0.85 * crack * noise(u * 90, v * 12)); }
+  if (name === 'inside') { const d = toLost(u, v); const crack = 1 - step(0.0, 0.05, d + 0.05 * (noise(u * 60, v * 8) - 0.5)); const q = 0.85 * crack * noise(u * 90, v * 12); return [...PULP.map((n) => n * (0.5 + 0.5 * noise(u * 150, v * 14))), 1 - q]; }
   const x = Math.floor(i), y = Math.floor(j), raw = cut(x, y, w, h), at = Math.abs(raw), up = Math.abs(cut(x, y + 1, w, h)), across = Math.abs(cut(x + 1, y, w, h));
   const fibre = noise(u * 150, v * 14), old = fbm(u * 5, v * 4, 4);
-  let c = blend(bareLeaf(u, v), LEAF_DARK, 0.7 * step(0.45, 0.75, old)); c = blend(c, blend(PULP, STAIN, 0.15 + 0.7 * fibre), step(0.12, 0.5, at)); c = blend(c, GREASE, 0.55 * step(0.75, 1.05, at) * (1 - fibre)); if (raw < 0) c = blend(c, GREASE, 0.7 * step(0.3, 0.6, at));      // (a score is dark at the bottom, pale at its lips)
-  const slope = clamp01(1 + 0.75 * (up - at) - 0.5 * (across - at)) * (1 + 0.5 * Math.max(0, at - up)); return c.map((q) => q * mix(0.35, 1, slope));
+  const gone = step(0.12, 0.5, at); let c = blend(PULP, STAIN, 0.15 + 0.7 * fibre + 0.2 * old); c = blend(c, GREASE, 0.55 * step(0.75, 1.05, at) * (1 - fibre)); if (raw < 0) c = blend(c, GREASE, 0.7 * step(0.3, 0.6, at));      // (a score is dark at the bottom, pale at its lips)
+  const slope = clamp01(1 + 0.75 * (up - at) - 0.5 * (across - at)) * (1 + 0.5 * Math.max(0, at - up)); return [...c.map((q) => q * mix(0.35, 1, slope)), 1 - gone];
 }
 function bake(paints) {
   const data = new Uint8Array(PX * PX * 4), map = new THREE.DataTexture(data, PX, PX, THREE.RGBAFormat);
   map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4;
   function* paint() {
     for (const [[x, y, w, h], fn] of paints) for (let j = 0; j < h; j++) {
-      for (let i = 0; i < w; i++) { const o = ((y + j) * PX + x + i) * 4, c = fn(i + 0.5, j + 0.5, w, h); for (let n = 0; n < 3; n++) data[o + n] = 255 * (c[n] <= 0.0031308 ? c[n] * 12.92 : 1.055 * Math.min(1, c[n]) ** (1 / 2.4) - 0.055); data[o + 3] = 255; }
+      for (let i = 0; i < w; i++) { const o = ((y + j) * PX + x + i) * 4, c = fn(i + 0.5, j + 0.5, w, h); for (let n = 0; n < 3; n++) data[o + n] = 255 * (c[n] <= 0.0031308 ? c[n] * 12.92 : 1.055 * Math.min(1, c[n]) ** (1 / 2.4) - 0.055); data[o + 3] = 255 * (c[3] ?? 1); }
       yield;
     }
     map.needsUpdate = true;
@@ -100,6 +100,7 @@ const bakeDoor = (cut = cutRows()) => bake([[OUTER, 'outer'], [INSIDE, 'inside']
 const into = ([x, y, w, h], u, v) => [(x + 1.5 + clamp01(u) * (w - 3)) / PX, (y + 1.5 + clamp01(v) * (h - 3)) / PX];
 const inR = (name, u, v) => into(R[name], u, v);
 
+// (Alpha: how much of the door's own face is left there, in its building's paint or wood: render/doorSkin.js.)
 // The leaf, hinged at the origin and running along +x, this room's face at +z.
 function leafGeometry() {
   const shape = new THREE.Shape(EDGE.map(([u, v]) => new THREE.Vector2(u, v)));
@@ -108,11 +109,6 @@ function leafGeometry() {
   for (let i = 0; i < p.count; i++) uv.push(...(n.getZ(i) < -0.5 ? into(OUTER, p.getX(i) / WIDE, p.getY(i) / HIGH) : n.getZ(i) > 0.5 ? into(INSIDE, p.getX(i) / WIDE, p.getY(i) / HIGH) : into(TORN, (p.getX(i) * 2.3 + p.getY(i) * 1.7) % 1, p.getZ(i) / LEAF_T + 0.5)));
   const pos = [...p.array], nor = [...n.array], col = new Array(pos.length).fill(1);
   const tri = (a, b, c, tone, where) => { const q = V().subVectors(b, a).cross(V().subVectors(c, a)).normalize(); for (const [k, x] of [a, b, c].entries()) { pos.push(x.x, x.y, x.z); nor.push(q.x, q.y, q.z); uv.push(...where[k]); col.push(...tone); } };
-  const box = (x, y, z, w, h, d, tone) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z).attributes.position, at = (i) => V(b.getX(i), b.getY(i), b.getZ(i)), k = into(INSIDE, 0.9, 0.5); for (let i = 0; i < b.count; i += 3) tri(at(i), at(i + 1), at(i + 2), tone, [k, k, k]); };
-  // Its rails (the lower one broken out of the far side), and the knob.
-  const dark = [0.34, 0.36, 0.44]; for (const y of RAILS) box(0.6, y + 0.035, HALF_T + RAIL_OUT / 2, 0.86, 0.07, RAIL_OUT, dark);
-  box(0.6, RAILS[1] + 0.035, -HALF_T - RAIL_OUT / 2, 0.86, 0.07, RAIL_OUT, dark); box(0.27, RAILS[0] + 0.035, -HALF_T - RAIL_OUT / 2, 0.2, 0.07, RAIL_OUT, dark); box(0.98, RAILS[0] + 0.028, -HALF_T - RAIL_OUT, 0.1, 0.06, RAIL_OUT, dark);
-  for (const z of [-1, 1]) box(KNOB[0], KNOB[1], z * (HALF_T + KNOB_OUT) / 2, 0.09, 0.09, KNOB_OUT - HALF_T, [2.6, 3.0, 1.2]);
   // Splinters, standing out of the holes into the room, and hanging off the far side.
   LOST.forEach((ps, k) => ps.forEach(([u, v], i) => { if (rnd(k, i + 40) < 0.35) return; const cu = ps.reduce((q, x) => q + x[0], 0) / ps.length, cv = ps.reduce((q, x) => q + x[1], 0) / ps.length, z = rnd(k, i) < 0.6 ? 1 : -1, l = 0.05 + 0.1 * rnd(k, i + 9), a = V(u, v - 0.014, z * HALF_T * 0.9), b = V(u, v + 0.014, z * HALF_T * 0.9), c = V(u + (cu - u) * 0.5, v + (cv - v) * 0.35 + 0.03 * (rnd(k, i + 5) - 0.5), z * (HALF_T + l)); tri(a, b, c, [1.2, 1.2, 1.2], [into(TORN, 0.1, 0.1), into(TORN, 0.1, 0.3), into(TORN, 0.7, 0.2)]); }));
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -221,7 +217,8 @@ export const emptyBarricade = {
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vIn; uniform vec4 uTorch;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 far = vIn - uTorch.xyz; totalEmissiveRadiance = totalEmissiveRadiance * vColor + diffuseColor.rgb * vec3(1., .88, .68) * uTorch.w * (exp(-dot(far, far) / .09) + .4 * exp(-dot(far, far) / .5));');
       }, customProgramCacheKey: () => 'clue-barricade' }); return { mat, uAt }; };
     // The door.
-    const swung = k.group(P), wood = lit(k.bake('barricadeDoor', bakeDoor).map, 0.107), leaf = k.add(swung, leafGeometry(), wood.mat); leaf.castShadow = leaf.receiveShadow = true; swung.position.x = -0.6;
+    const swung = k.group(P), wood = lit(k.bake('barricadeDoor', bakeDoor).map, 0.107), look = c.doorLook ?? doorLook(null, 0, false), leaf = k.add(swung, leafGeometry(), skinLeaf(wood.mat, look, true)); leaf.castShadow = leaf.receiveShadow = true; swung.position.x = -0.6;
+    k.add(swung, knobGeometry(), k.ground(knobMaterial(look)), AT.u, AT.v, 0);
     // The rest, all in one mesh, each piece moved on its own.
     const j = joiner(), parts = PIECES.map((q) => { const from = j.count; q.make(j); return { ...q, a: from, b: j.count }; }), geo = j.done(), stuff = k.add(P, geo, lit(k.bake('emptyBarricade', bakeAll).map, 0.2).mat);
     stuff.castShadow = stuff.receiveShadow = true; geo.boundingSphere = new THREE.Sphere(V(1, 1, 1), 3.5);

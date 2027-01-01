@@ -308,6 +308,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       // The door's hinge jamb, along the edge (the board hangs every leaf on its west or north jamb), in metres.
       ctx.hingeX = (edge.side === 'n' || edge.side === 'e' ? -1 : 1) * (DOOR_W / 2) * METERS_PER_CELL;
       ctx.latchX = -ctx.hingeX;
+      ctx.doorLook = doorShown.get(edgeKey(edge.o, edge.x, edge.y))?.look;      // (what it is made of: render/doorSkin.js)
       ctx.face = ctx.hingeX < 0 ? 1 : -1;   // which face of the leaf (its local z) looks into this space
     }
     const clue = !lair && buildClue(clueKit, d.visual, ctx);

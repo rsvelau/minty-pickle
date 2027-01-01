@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp01, step, mix, fbm, noise, lin, bakeRelief, reliefGeometry, reliefMaterial } from './relief.js';
 
 const TAU = Math.PI * 2, GROUND = 0.06, LEAF_W = 1.2, RAILS = [[0.617, 0.687], [1.441, 1.511]], RAIL_U = [0.168, 1.032];
-const KNOB = [1.06, 0.995], LOCK = [1.06, 0.845];
+const KNOB = [1.06, 0.995], LOCK = [1.06, 0.868];
 const W = 2.0, D = 1.16, MID = 1.03;              // the patch on the leaf: x runs down the door, z across it (toward the hinge)
 const FW = 2.3, FD = 1.5, OUT = 0.5;              // and the one on the floor
 const rnd = (i, k) => noise(i * 7.31 + k * 3.7 + 0.5, k * 11.13 + i * 1.9 + 0.5);
@@ -25,12 +25,12 @@ function hairAt(u, v) {
   const dx = LOCK[0] - u, dy = LOCK[1] + 0.04 - v, r = Math.hypot(dx, dy), phi = Math.atan2(dx, dy);
   let on = 0, top = 0, off = 0, by = 0, near = 9;
   for (const k of LOCKS) {
-    if (r > k.len) continue;
-    const q = r / k.len, at = k.a * (1 - k.sink * q) + 0.16 * Math.sin(r * 9 + k.at) * q + 0.3 * (noise(r * 5, k.at) - 0.5) * q;
+    if (r > k.len + 0.06) continue;
+    const past = Math.max(0, r - k.len), q = Math.min(1, r / k.len), at = k.a * (1 - k.sink * q) + 0.16 * Math.sin(r * 9 + k.at) * q + 0.3 * (noise(r * 5, k.at) - 0.5) * q;
     let d = phi - at; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
     const o = d * Math.max(r, 0.03), w = k.w * (1 - q ** 2.2) * (0.6 + 0.6 * step(0, 0.25, q)) + 0.0015, e = Math.abs(o) / w;
-    near = Math.min(near, Math.abs(o) - w);
-    if (e < 1) { const c = 1 - e ** 4, h = Math.sqrt(1 - e * e) * Math.min(1, w / 0.02); if (h > top) { top = h; off = o; by = k.at; } on = Math.max(on, c); }
+    near = Math.min(near, Math.hypot(Math.max(0, Math.abs(o) - w), past));
+    if (e < 1 && !past) { const c = 1 - e ** 4, h = Math.sqrt(1 - e * e) * Math.min(1, w / 0.02); if (h > top) { top = h; off = o; by = k.at; } on = Math.max(on, c); }
   }
   return { on, top, off, by, r, near };
 }
@@ -122,20 +122,18 @@ export const wetHair = {
     const Q = k.group(P, side * 0.34, 0, OUT), wet = k.ground(reliefMaterial(floor, { shine: 0.9, lift: 0.3 }));
     k.lay(Q, reliefGeometry(floor, { nx: 11, nz: 7, sample: fallen, alpha: (x, z) => fallen(x, z).a }), wet).receiveShadow = true;
 
-    const wetMat = (color, vertexColors, specular = '#5d646e') => k.ground(new THREE.MeshPhongMaterial({ color, vertexColors, specular, shininess: 26, emissive: '#1c181b', emissiveIntensity: 0.3, side: THREE.DoubleSide })), wound = wetMat('#ffffff', true, '#3a3f46'), loose = wetMat('#171316', true);
+    const wetMat = (color, vertexColors, specular = '#5d646e') => k.ground(new THREE.MeshPhongMaterial({ color, vertexColors, specular, shininess: 26, emissive: '#0c0a0c', emissiveIntensity: 0.3, side: THREE.DoubleSide })), wound = wetMat('#ffffff', true, '#24282d'), loose = wetMat('#171316', true);
     const INKY = '#0d0b0d';
-    // The plate of the lock, under the knob, and the hole in it, stopped up with hair.
-    const plate = [new THREE.BoxGeometry(0.072, 0.15, 0.008), '#4a4036', LOCK[0], LOCK[1], f * (FACE + 0.005)];
     // Round the knob, over and over; it turns with it.
     const K = k.group(L, KNOB[0], KNOB[1], 0);
-    const deep = KNOB_OUT - FACE - 0.014, wind = (turns, r0, ph, over) => ({ n: turns * 11, up: [0, 0, 1], r: (s) => 0.0125 * (0.75 + 0.4 * noise(s * 20, ph)), at: (s) => { const a = s * turns * TAU + ph, q = over ? 1 - s : s, r = r0 + 0.006 * Math.sin(a * 2.3 + ph); return [Math.cos(a) * r, Math.sin(a) * r, f * (FACE + 0.012 + deep * q)]; } });
+    const deep = KNOB_OUT - FACE - 0.014, wind = (turns, r0, ph, over) => ({ n: turns * 9, up: [0, 0, 1], r: (s) => 0.0098 * (0.75 + 0.4 * noise(s * 20, ph)), at: (s) => { const a = s * turns * TAU + ph, q = over ? 1 - s : s, r = r0 + 0.006 * Math.sin(a * 2.3 + ph); return [Math.cos(a) * r, Math.sin(a) * r, f * (FACE + 0.012 + deep * q)]; } });
     const across = [[0.5, 0.012], [2.3, -0.016], [1.2, 0.022]].map(([a, o], i) => ({ n: 4, up: [0, 0, 1], r: () => 0.0085, at: (s) => { const q = (s - 0.5) * 0.15; return [Math.cos(a) * q - Math.sin(a) * o, Math.sin(a) * q + Math.cos(a) * o, f * (KNOB_OUT + 0.006 + 0.004 * i - 0.03 * (2 * s - 1) ** 6)]; } }));
-    k.add(K, joined([[strands([wind(4, 0.063, 0.3, false), wind(3, 0.078, 2.1, true), ...across]), INKY], [new THREE.BoxGeometry(0.093, 0.093, 0.004), '#7d6428', 0, 0, f * (KNOB_OUT + 0.003)]]), wound);
+    k.add(K, joined([[strands([wind(5, 0.05, 0.3, false), wind(4, 0.064, 2.1, true), ...across]), INKY]]), wound);
     // Out of the lock and up to it.
     const out = [-0.5, 0.1, 0.7].map((e, i) => ({ n: 5, up: [1, 0, 0], r: () => 0.011, at: (s) => [LOCK[0] + e * 0.03 * Math.sin(s * 3), LOCK[1] + s * 0.11, f * (FACE + 0.006 + 0.045 * Math.sin(Math.min(1, s) * 2.2) + 0.004 * i)] }));
     // What more of it is drawn out falls in loops here.
     const heap = strands([0, 1, 2].map((i) => ({ n: 18, up: [0, 1, 0], r: (s) => 0.017 * (1 - 0.4 * s), at: (s) => { const a = s * TAU * 1.3 + i * 2.2, r = 0.13 + 0.07 * i + 0.03 * Math.sin(a * 3 + i); return [Math.cos(a) * r * 1.3, 0.02 + 0.03 * i + 0.02 * Math.sin(a * 2 + i), Math.sin(a) * r]; } })));
-    const many = heap.attributes.position.count, rest = heap.attributes.position.array.slice(), still = joined([[heap, INKY], [strands(out), INKY], plate]);
+    const many = heap.attributes.position.count, rest = heap.attributes.position.array.slice(), still = joined([[heap, INKY], [strands(out), INKY]]);
     k.add(L, still, wound).frustumCulled = false;
     const pile = (wide, high) => { const p = still.attributes.position; for (let i = 0; i < many; i++) p.setXYZ(i, KNOB[0] + rest[i * 3] * wide, GROUND + rest[i * 3 + 1] * high, f * 0.3 + rest[i * 3 + 2] * wide); p.needsUpdate = true; };
     const fall = hank(loose), hung = k.add(L, fall.g, loose); hung.frustumCulled = false; hung.castShadow = true;

@@ -18,6 +18,7 @@ this file is the working guide.
 - The team's lights (the light-source Equipment, lit spaces and what each is for): `src/game/lights.js`.
 - The Shade family (built monster by monster: `shade.js`, `gloam.js`, `hidebehind.js`, `twinShades.js`, `snuffer.js`, `umbra.js`, `longDark.js`, and their kindred `kage.js`, `borrowed.js`; status, order and specs): `docs/SHADE_FAMILY.md`.
 - Alchemy: recipes and who knows them in `src/game/cards/recipes.js`, crafting in `src/game/obolcraft.js`, the brews' effects in `src/game/brews.js` (docs/ALCHEMY.md).
+- Doors (each building's own make, wood, paint and knob): `src/render/doorSkin.js`; see them all at `/tools/clue-sheet/doors.html`.
 - Event scenes (`src/play/eventSights.js`, `eventStage.js`): what an Event card shows and how its investigator reacts; read
   `docs/EVENT_SCENES.md` first (a sight must never look like evidence).
 - Evidence being found (`src/play/findSights.js`, `findActs.js`): `docs/EVIDENCE_ART.md` "Finding it" (every clue gets one; true of every holder).
