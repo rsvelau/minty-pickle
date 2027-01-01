@@ -117,6 +117,7 @@ if (DEV && typeof window !== 'undefined') {
   window.__reviewFinds = (code, only) => reviewFinds(code, only);   // `only`: [sight id, short, seat, space]
   window.__reviewAttacks = (type, only) => reviewAttacks(type, only);   // `only`: [sight id, tier, outcome, seat, short]
   window.__reviewMindset = (id, only) => reviewMindset(id, only);
+  window.__shell = () => play.shell;      // (the raised walls and ceiling of a filmed scene: render/sceneShell.js)
   window.__world = () => worldScene;   // (the three.js scene, for probing what is drawn where)
   window.__tutorialStep = () => { const a = tutorialNext(play.session.state, play.board); return a ? tutorialActions(a).map((x) => play.session.dispatch(x)).at(-1) : null; };
 }

@@ -27,3 +27,7 @@ export function wallEnds(edges, thick) {
   }
   return out;
 }
+
+// What the wall shader needs to know of a piece (render/scene.js): 1 it runs north-south; and the faces that butt against
+// another piece, so are not drawn: 2 its low end, 4 its high end, 8 its underside. 16: a lintel, between two other pieces. 32: its top, under another piece, isn't drawn.
+export const wallEndCode = (vertical, lo, hi, under = false, lintel = false, over = false) => (vertical ? 1 : 0) + (lo ? 2 : 0) + (hi ? 4 : 0) + (under ? 8 : 0) + (lintel ? 16 : 0) + (over ? 32 : 0);

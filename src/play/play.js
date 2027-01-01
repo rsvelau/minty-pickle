@@ -115,7 +115,7 @@ export function hurtLine(e, tierName, name) {
 }
 
 export function createPlay({
-  grid, scene, camera, controls, renderer = null, cellToWorld, cellTop, stepsLift = () => 0, stepsFoot = () => null, terrainify, cellLabel, onChange, doorShown, wallShown, clearProps = () => {},
+  grid, scene, camera, controls, renderer = null, cellToWorld, cellTop, stepsLift = () => 0, stepsFoot = () => null, terrainify, cellLabel, onChange, doorShown, wallShown, shell = null, clearProps = () => {},
   onUsed = () => {}, onSighted = () => {}, onReset = () => {}, onCollect = () => {}, onObol = () => {}, onAttack = () => {}, onMonster = () => {},
   onEvidence = () => {}, onAttacked = () => {}, onNamed = () => {}, onMonsterRevealed = () => {},
   onDamage = () => {}, onLight = () => {}, onIntent = () => {}, onGameOver = () => {}, onNpc = () => {}, onExhaust = () => {}, onCraft = () => {}, onCard = () => {}, onEquip = () => {}, onSacrifice = () => {}, onEscaped = () => {},
@@ -1387,7 +1387,7 @@ export function createPlay({
     const out = [], ball = new THREE.Sphere(), one = new THREE.Matrix4();
     const solid = (o) => { const mt = Array.isArray(o.material) ? o.material[0] : o.material; return mt && ((glass && mt.userData?.glass) || !(mt.transparent && mt.opacity < 0.9) && mt.depthWrite !== false); };
     const walk = (o) => {
-      if (o === group || !o.visible) return;
+      if (o === group || !o.visible || o.userData.seeThrough) return;
       if (o.isMesh && o.geometry?.attributes?.position && solid(o)) {
         if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
         const near = (mx) => { ball.copy(o.geometry.boundingSphere).applyMatrix4(mx); return ball.center.distanceTo(at) < ball.radius + reach; };
@@ -1563,6 +1563,8 @@ export function createPlay({
     view.snap = view.shoulder; view.pan = view.shoulder;
     dip();
   }
+  // A scene in a room is filmed from under its ceiling (render/sceneShell.js), however low that brings the camera.
+  function underRoof(from, roof) { if (roof !== null) from.y = Math.min(from.y, roof - m(0.25) - terrainHeight(from.x, from.z, { bridge: true })); return from; }
   // Low, beside where they'll stand.
   function filmClose(seat) {
     const a = view.actors[seat], cell = a.anim?.to ?? a.vis, at = standAt(seat, cell), c = centreOf(cell);
@@ -1571,18 +1573,22 @@ export function createPlay({
     // (Low if they can be seen from there; higher over the furniture; from above when they're boxed in. The board is
     // lifted by its terrain in the shader, so the looking is done without it.)
     const sides = filmSides(grid, cell, a.face ?? 0, unlockedFn(g(), board));
+    const roof = shell?.ceilingAt(cell) ?? null;
+    if (roof !== null) shell.enter(cell); else shell?.leave();
     const pieces = piecesNear(at, 1.4, { glass: true }), from = new THREE.Vector3();
     let best = 2;
     look: for (const up of [1.7, 3, 4.5]) {
       for (const side of sides) {
         const n = Math.hypot(...side), d = n > 1 ? 1.25 : 1.05;
         from.set(c.x + (side[0] / n) * d, at.y + m(up), c.z + (side[1] / n) * d);
+        underRoof(from, roof);
         const seen = seenFrom(from, at, pieces);
         if (seen > best) { best = seen; pos.copy(from); pos.y += y - at.y; }
         if (seen === 5) break look;
       }
     }
-    if (best === 2) pos.set(at.x - Math.sin(a.face ?? 0) * 0.5, y + 1.5, at.z - Math.cos(a.face ?? 0) * 0.5);
+    if (best === 2) pos.set(at.x - Math.sin(a.face ?? 0) * 0.5, Math.min(y + 1.5, (roof ?? Infinity) - m(0.25)), at.z - Math.cos(a.face ?? 0) * 0.5);
+    if (roof === null && pos.y < y + m(2.6)) shell?.enter(cell);
     startFilm('search', seat, pos, target, litAt(g(), board, cell), 0.22);
     show.kind = 'search';
   }
@@ -1591,7 +1597,7 @@ export function createPlay({
   function dropFilm() {
     const f = view.film;
     if (!f) return null;
-    view.film = null;
+    view.film = null; shell?.leave();
     onFilm(null, view.shoulder);
     document.body.classList.remove('film-cam', 'film-plan');
     return f;
@@ -1611,6 +1617,7 @@ export function createPlay({
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
   function tickFilm() {
     const f = view.film, now = performance.now();
+    shell?.tick();
     if (now >= f.start + 25000 && !scenes.cur) { endFilm(); return; }   // (never stuck in a shot)
     const k = Math.min(1, (now - f.start) / 4500) * f.push;   // a slow push in
     controls.target.copy(f.target);
@@ -2192,6 +2199,8 @@ export function createPlay({
       const X = cx + Math.round(p.x - c.x), Y = cy + Math.round(p.z - c.z);
       return grid.inBounds(X, Y) ? ids[grid.index(X, Y)] === ids[on] : ids[on] < 0;
     };
+    const roof = shell?.ceilingAt(on) ?? null;
+    if (roof !== null) shell.enter(on); else shell?.leave();
     const pieces = piecesNear(a.at, full + 0.3), foot = new THREE.Vector3(a.at.x, a.at.y, a.at.z), [tx, tz] = pair ?? [0, 0.75], thing = new THREE.Vector3(a.at.x + m(fx * tz + fz * tx), a.at.y, a.at.z + m(fz * tz - fx * tx)), from = new THREE.Vector3(), pos = new THREE.Vector3();
     let best = -1;
     look: for (const [pitch, near] of [...(over ? [[over, 1]] : []), [0.16, 1], [0.4, 1], [0.16, 0.78], ...(pair ? [[0.16, 0.6], [0.4, 0.78], [0.4, 0.6], [0.4, 0.5], [0.75, 0.6], [0.75, 0.5]] : []), [0.75, 1], [0.5, 0.78], [1.1, 1], [1.3, 1]]) {
@@ -2203,6 +2212,7 @@ export function createPlay({
         // under it, not under them, or on a slope it looks over a wall that is in the way.)
         const lift = terrainHeight(from.x, from.z, { bridge: true });
         from.y = Math.max(mid.y + Math.sin(pitch) * dist - lift, a.at.y + m(0.4));
+        underRoof(from, roof);
         if (!ours(from)) continue;
         let seen = seenFrom(from, foot, pieces) * 2 + seenFrom(from, thing, pieces, LOW);   // (them first, then what they see)
         // (Two of them: neither behind the other.)
@@ -2215,7 +2225,8 @@ export function createPlay({
         if (seen === 15) break look;
       }
     }
-    if (best < 0) pos.copy(mid).add(tmp.set(-fx * 0.02, full, -fz * 0.02));   // (boxed in: from above)
+    if (best < 0) { pos.copy(mid).add(tmp.set(-fx * 0.02, full, -fz * 0.02)); if (roof !== null) pos.y = Math.min(pos.y, roof - m(0.25)); }   // (boxed in: from above)
+    if (roof === null && pos.y < y + m(2.6)) shell?.enter(on);      // (out of doors, at eye level: what shows through a door or a window has its roof too)
     startFilm('search', seat, pos, mid, exposure || (litAt(g(), board, a.vis) ? 1.6 : 5) * (typeAt(grid, on) === 'bar' ? BAR_LIGHT : 1) * (GLOBALS[scenes.cur?.id] && grid.cells[on].area !== 'indoor' && litAt(g(), board, a.vis) ? 2.8 : 1) * (scenes.struck && !litAt(g(), board, a.vis) ? 1.5 : 1), 0.1);   // (faces and words have to read)
     show.kind = 'search';
     return true;
@@ -4460,7 +4471,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, cinematic, eventScene, findScene, reviewAttack, driveReview, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, cinematic, shell, eventScene, findScene, reviewAttack, driveReview, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

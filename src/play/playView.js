@@ -8,14 +8,14 @@ import { renderSynergyUi } from './synergyPanel.js';
 import * as THREE from 'three';
 import { PLAYER } from '../app/edition.js';
 import { createPlay, obolCounts, OBOL_TYPES, OBOLS, monsterDef, defaultConfig, formatClock } from './play.js';
-import { terrainify, terrainHeight } from '../render/terrain.js';
+import { cellLevel, terrainify, terrainHeight } from '../render/terrain.js';
 import { cellLabel } from '../core/state.js';
 import { TIER_INFO } from '../game/attackTiers.js';
 import { defenseCalc, defenseLeftCalc, fearOf } from '../game/combat.js';
 import { litAt } from '../game/light.js';
 import { playerHas } from '../game/cards/quirks.js';
 import { holdNum, setHoldNum, initFormulaView } from './formula.js';
-import { WATER_Y, grid, ui } from '../app/config.js';
+import { FLOOR_H, WALL_T, WATER_Y, grid, ui } from '../app/config.js';
 import { toast } from '../app/files.js';
 import { $ } from '../app/dom.js';
 import { openCrate, renderCrate, craftUI, dmgIcon, hitText, injuryPips, obolHTML, renderAsk, renderSacrifice, renderIntent, renderInventory, renderTeam, renderSkillBadge, openStrike, renderScouting, renderRevealSheet, showCard, showObol, renderEventChoice, equipmentFound, evidenceFound, crafted, eventShown } from './panels.js';
@@ -31,8 +31,9 @@ import { initBotWatch, watchUpdate, watchReset, nameChip } from './botWatch.js';
 import { describeItem, itemIcon } from '../game/objectives/verbs.js';
 import { sightOn, hidesUntilSeen } from '../game/sight.js';
 import { RANGE, cellRange } from '../game/cards/injuries.js';
-import { clearProps, __set_markerHidden, __set_markerExtras, __set_markerUsed, doorShown, markers, refreshMarkers, refreshPropsAndWalls, stepsFoot, stepsLift, visibleTop, wallShown } from '../render/board.js';
-import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle, setShoulderLens, renderer } from '../render/scene.js';
+import { clearProps, __set_markerHidden, __set_markerExtras, __set_markerUsed, doorShown, markers, refreshMarkers, refreshPropsAndWalls, stepsFoot, stepsLift, visibleTop, wallLooks, wallShown } from '../render/board.js';
+import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle, setShoulderLens, renderer, unitBoxGeo, wallMat } from '../render/scene.js';
+import { createSceneShell } from '../render/sceneShell.js';
 import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
 import { crateAt, turnsLeftInNight } from '../game/carePackage.js';
 import { sheetOpen } from './sheets.js';
@@ -88,7 +89,12 @@ export function init() {
 
   // (For checking the board's notices from a test page: window.__ui.)
   if (typeof window !== 'undefined') window.__ui = { eventShown, evidenceFound, equipmentFound, crafted, openCrate };
+  // Taller walls and a ceiling, for as long as a scene is filmed (render/sceneShell.js).
+  const raised = createSceneShell({ scene, wallMat, unitBox: unitBoxGeo, grid, toWorld: cellToWorld, cellLevel, floor: FLOOR_H, wallT: WALL_T, walls: () => wallLooks });
+  const stand = (on) => { if (!!ui.filming !== on) { ui.filming = on; if (ui.lowWalls) refreshPropsAndWalls(); } };
+  const shell = { ...raised, enter: (cell) => { stand(true); raised.enter(cell); }, leave: () => { raised.leave(); stand(false); } };
   play = createPlay({
+    shell,
     config: gameConfig, renderer, 
     // A companion's turn, filmed (film.js): 'plan', wide; 'search', the close lens, no markers in the shot, the dark a
     // little less black; null: over.

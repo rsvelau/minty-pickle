@@ -235,6 +235,17 @@ close, cutscenes), and both let go the moment it ends or a choice is up:
 - `board.js`: the board's own aids (`doorMarks`, the markers' badges, the start space's box, the edge letters) go by `showAids(on)`, set each frame in `loop.js`.
 - The page's buttons and panels: the `body.combat-cam` and `body.cutscene-on` rules in `style.css`.
 
+## A roof over it
+On the board the walls stop at 2.6 m and no building has a roof, so the player can look in. A scene filmed from eye level would
+show the night sky over every room, so while one is filmed (designer, 2027-01-01) `render/sceneShell.js` carries the walls of the
+buildings near it up to a ceiling: 3.3 m for most, a few a little more, the market 4.4, the library 5.6, the church 8.5 (`ROOMS`). Each
+ceiling has its own look (stained plaster, timber, panels, hospital tiles). Only the church, library and market have high windows,
+and only there is sky meant to be seen from inside, besides the ordinary windows and doors.
+- The camera stays under the ceiling (`underRoof` in `play.js`). A shot from higher up comes down to it and is chosen again on what it can see.
+- Out of doors at eye level the buildings have theirs too, for what shows through a door or a broken window.
+- A prop may stand as tall as the room (`shell.ceilingAt(cell)`), and one that falls "from above" now has a ceiling to fall from.
+- It casts no shadow and takes no light away: a scene is as bright as it was. From above, the ceiling isn't there.
+
 ## Budgets
 `event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (298), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
 150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (95), `truck.glb` 100 KB (31), `event-clips-4.glb` 450 KB (89) and `event-clips-5.glb` (227) and `-6.glb` (253), 450 KB each, `survivor-props.glb` 150 KB (70) and `survivor-stands.glb` 150 KB (112) for the survivors, 460 triangles a part, no new bones. A stand is

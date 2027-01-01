@@ -182,10 +182,14 @@ export function init() {
         attribute vec3 aNegColor;
         attribute vec3 aPosColor;
         attribute vec3 aEndColor;
-        attribute vec2 aEnd;   // the ends' texture; 1 for a wall running north-south
+        attribute vec2 aEnd;   // the ends' texture; and wallEndCode (render/wallEnds.js): which way it runs, which faces butt against another wall
         varying float vWallTex;
         varying vec3 vWallCol;
         varying vec3 vWallP;`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        // A lintel's ends stand a hair proud of the wall: they take the look and the light of the face they belong to.
+        bool wallLintel = mod(floor((aEnd.y + 0.5) / 16.0), 2.0) > 0.5, wallNS = mod(aEnd.y + 0.5, 2.0) >= 1.0;
+        if (wallLintel && abs(wallNS ? normal.z : normal.x) > 0.5) objectNormal = wallNS ? vec3(sign(position.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(position.z));`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wallW = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
@@ -194,10 +198,14 @@ export function init() {
         vWallP = (modelMatrix * wallW).xyz;
         // Which face: walls are axis-aligned, so the face normal points east/
         // south (+) or west/north (-); tops take the west/north look. Ends (seen at corners) have their own.
-        float wallSide = normal.x + normal.z;
+        float wallSide = objectNormal.x + objectNormal.z;
         vWallTex = wallSide > 0.5 ? aPosTex : aWallTex;
         vWallCol = wallSide > 0.5 ? aPosColor : aNegColor;
-        if (abs(aEnd.y > 0.5 ? normal.z : normal.x) > 0.5) { vWallTex = aEnd.x; vWallCol = aEndColor; }`);
+        float endCode = aEnd.y + 0.5, endNS = mod(endCode, 2.0) >= 1.0 ? normal.z : normal.x;
+        if (abs(endNS) > 0.5 && !wallLintel) { vWallTex = aEnd.x; vWallCol = aEndColor; }
+        // A face butting against the next piece isn't drawn: its edge would show along the join, as a line of dots.
+        if ((endNS < -0.5 && mod(floor(endCode / 2.0), 2.0) > 0.5) || (endNS > 0.5 && mod(floor(endCode / 4.0), 2.0) > 0.5)
+          || (normal.y < -0.5 && mod(floor(endCode / 8.0), 2.0) > 0.5) || (normal.y > 0.5 && endCode >= 32.0)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying float vWallTex;

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { createWaterSurface } from './water.js';
 import { createMarkers } from './markers.js';
-import { wallEnds } from './wallEnds.js';
+import { wallEndCode, wallEnds } from './wallEnds.js';
 import { doorFlights, flightBoxes, flightLift } from './doorSteps.js';
 import { terrainify, cellLevel, terrainSmoothAt, updateOverrides, terrainHeight, isFlat } from './terrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -93,7 +93,12 @@ export let walls, doorLeaves, frames, doorMarks, glassDark, glassLit, foundation
 // Each door's leaf as drawn (edge key → { swing, leafH }, null where no leaf hangs: boarded, breached), the wall
 // height, and the floor an edge's pieces stand on (cells, final: walls are placed on the CPU, not by the terrain
 // shader): what a clue dressing a real door or wall follows (render/discoveries.js).
+// (The editor's Low walls stand up again while a scene is filmed.)
+const lowWalls = () => ui.lowWalls && !ui.filming;
 export const doorShown = new Map();
+// Each edge as drawn (where, how high its wall stands, the finish of its two faces) and each indoor cell's finish: what a scene's
+// taller walls carry on from (render/sceneShell.js). `rev`: how often it has been drawn.
+export const wallLooks = { edges: [], cells: new Map(), rev: 0 };
 // Takes a door's leaf out of its frame, or hangs it back: hang(on). `own`: [mesh, from, to), the boxes it is made of.
 function hanger(own) {
   let kept = null;
@@ -394,7 +399,7 @@ export function refreshMarkers() {
 export function refreshKeyHighlight() {
   let n = 0;
   if (hoverIndex >= 0 && hoverIndex < N && grid.cells[hoverIndex].marker === 'key' && ui.showMarkers) {
-    const h = (ui.lowWalls ? WALL_LOW : WALL_FULL) + 0.05;
+    const h = (lowWalls() ? WALL_LOW : WALL_FULL) + 0.05;
     for (const k of grid.keyDoors(hoverIndex).slice(0, 256)) {
       const { o, x, y } = parseEdgeKey(k);
       const vertical = o === 'v';
@@ -444,12 +449,12 @@ export function refreshPropsAndWalls() {
     },
   });
 
-  clutterSigns.update(grid, { visible: ui.view === 'all' && !ui.lowWalls, baseY: (i) => targetHeights[i] });
+  clutterSigns.update(grid, { visible: ui.view === 'all' && !lowWalls(), baseY: (i) => targetHeights[i] });
 
   // Walls and doors.
   // The Home Base factory's walls stand tall (designer, 2026-12-09): a factory, not a house. ui.homeWalls(o, x, y):
   // the outer walls' height or the inner ones' (lower, so they don't hide the aisles).
-  const H0 = ui.lowWalls ? WALL_LOW : WALL_FULL;
+  const H0 = lowWalls() ? WALL_LOW : WALL_FULL;
   let H = H0;
   let nw = 0, nd = 0;
   // Each edge takes the style of the building it belongs to (the indoor cell
@@ -486,10 +491,14 @@ export function refreshPropsAndWalls() {
   };
   let EY = 0, DROP = 0; // current edge: floor level, and how far the ground falls below it
   let ENDS = [0, 0];    // current edge: how far its wall runs past the corner at each end (wallEnds)
-  const piece = (cx, cz, along, len, base, height, vertical) => {
+  const piece = (cx, cz, along, len, base, height, vertical, { under = false, over = false } = {}) => {
     // A piece that reaches an end of the edge stops where the corner says.
-    const lo = along - len / 2 < -TILE / 2 + 1e-6 ? -TILE / 2 - ENDS[0] : along - len / 2;
-    const hi = along + len / 2 > TILE / 2 - 1e-6 ? TILE / 2 + ENDS[1] : along + len / 2;
+    // Everywhere else it runs a hair into the next one, and the ends that meet a wall aren't drawn (wallEndCode); a piece
+    // between two others (a lintel) stands as little proud of them, over their ends.
+    const lap = m(0.008), first = along - len / 2 < -TILE / 2 + 1e-6, last = along + len / 2 > TILE / 2 - 1e-6, between = !first && !last;
+    const lo = first ? -TILE / 2 - (ENDS[0] > 0 ? ENDS[0] : ENDS[0] + lap) : along - len / 2 - (between ? lap : 0);
+    const hi = last ? TILE / 2 + (ENDS[1] > 0 ? ENDS[1] : ENDS[1] + lap) : along + len / 2 + (between ? lap : 0);
+    const thick = WALL_T + (between ? m(0.004) : 0);
     along = (lo + hi) / 2; len = hi - lo;
     // `along` is the offset along the edge from its centre. Pieces standing
     // on the floor reach down to the lowest ground under the edge.
@@ -499,13 +508,13 @@ export function refreshPropsAndWalls() {
     tmpMatrix.compose(
       tmpPos.set(px, base + EY - extra, pz),
       tmpQuat.identity(),
-      vertical ? tmpScale.set(WALL_T, height + extra, len) : tmpScale.set(len, height + extra, WALL_T),
+      vertical ? tmpScale.set(thick, height + extra, len) : tmpScale.set(len, height + extra, thick),
     );
     walls.setMatrixAt(nw, tmpMatrix);
     tmpColor.set(faceNeg.colour).toArray(wa.aNegColor.array, nw * 3);
     tmpColor.set(facePos.colour).toArray(wa.aPosColor.array, nw * 3);
     tmpColor.set(faceEnd.colour).toArray(wa.aEndColor.array, nw * 3);
-    wa.aEnd.array[nw * 2] = faceEnd.tex; wa.aEnd.array[nw * 2 + 1] = vertical ? 1 : 0;
+    wa.aEnd.array[nw * 2] = faceEnd.tex; wa.aEnd.array[nw * 2 + 1] = wallEndCode(vertical, first && ENDS[0] <= 0, last && ENDS[1] <= 0, under, between, over);
     wa.aWallTex.array[nw] = faceNeg.tex;
     wa.aPosTex.array[nw++] = facePos.tex;
   };
@@ -534,6 +543,15 @@ export function refreshPropsAndWalls() {
     tmpMatrix.multiply(new THREE.Matrix4().makeTranslation(0, -0.5, 0));
     frames.setMatrixAt(nf, tmpMatrix);
     frames.setColorAt(nf++, tmpColor.set(colour));
+  };
+  // The wall round a door: a piece either side as high as the door, and one across the whole space above them (so no join
+  // runs up the wall from the door's corners), the top of the opening lined with a board.
+  const aroundDoor = (cx, cz, side, vertical) => {
+    const h = Math.min(H, DOOR_H);
+    for (const s of [-1, 1]) piece(cx, cz, s * (DOOR_W / 2 + side / 2), side + WALL_T, FLOOR_H, H > DOOR_H ? h + m(0.008) : h, vertical, { over: H > DOOR_H });   // (up into the piece above, so no light shows along the join)
+    if (H <= DOOR_H) return;
+    piece(cx, cz, 0, TILE, FLOOR_H + DOOR_H, H - DOOR_H, vertical, { under: true });
+    strip(frames, nf++, cx, cz, 0, DOOR_W, FLOOR_H + DOOR_H - m(0.01), FLOOR_H + DOOR_H + m(0.02), WALL_T * 0.98, vertical, '#2e2118');
   };
   const PLY = '#a08660', PLANK = '#6e5638';
   // Doors: casing and rails in dark wood like the clue doors; the mark under the door, green open, red locked.
@@ -574,9 +592,11 @@ export function refreshPropsAndWalls() {
   const doorLooks = ui.tool === 'play' && typeof play !== 'undefined' ? play.doorLooks() : new Map();
   const doorElements = ui.tool === 'play' && typeof play !== 'undefined' && play.doorElements ? play.doorElements() : new Map();
   doorShown.clear();
+  wallLooks.edges.length = 0; wallLooks.cells.clear(); wallLooks.rev++;
+  seeds.forEach((s, i) => { if (s >= 0) wallLooks.cells.set(i, inside(s, i)); });
   wallShown.h = H0;
   wallShown.windows.clear();
-  const wallH = (o, x, y) => (!ui.lowWalls && ui.homeWalls ? ui.homeWalls(o, x, y, HOME_WALL) : H0);
+  const wallH = (o, x, y) => (!lowWalls() && ui.homeWalls ? ui.homeWalls(o, x, y, HOME_WALL) : H0);
   const allEdges = [...grid.allEdges()];
   const ends = wallEnds(allEdges.map(([k]) => {
     const { o, x, y } = parseEdgeKey(k);
@@ -597,6 +617,7 @@ export function refreshPropsAndWalls() {
     edgeFaces(o, x, y);
     H = wallH(o, x, y);
     ENDS = ends.get(k);
+    wallLooks.edges.push({ k, o, x, y, type, vertical, cx, cz, top: FLOOR_H + EY + H, ends: ENDS, neg: faceNeg, pos: facePos, end: faceEnd, frame: style.frame });
     if (type === 'wall') {
       piece(cx, cz, 0, TILE + WALL_T, FLOOR_H, H, vertical);
       continue;
@@ -609,7 +630,7 @@ export function refreshPropsAndWalls() {
       wallShown.windows.set(k, variant);
       const colour = style.frame;
       const pier = m(0.35);
-      const sill = ui.lowWalls ? m(0.3) : m(0.6);
+      const sill = lowWalls() ? m(0.3) : m(0.6);
       const head = m(2.8);
       const top = Math.min(head, H);
       const inner = TILE - 2 * pier;
@@ -648,12 +669,15 @@ export function refreshPropsAndWalls() {
       const door = type === 'boardedDoor';
       const open = door ? DOOR_W : TILE - 2 * m(0.35);
       const side = (TILE - open) / 2;
-      const y0 = door ? 0 : (ui.lowWalls ? m(0.3) : m(0.6));
+      const y0 = door ? 0 : (lowWalls() ? m(0.3) : m(0.6));
       const y1 = Math.min(door ? DOOR_H : m(2.8), H);
-      piece(cx, cz, -(open / 2 + side / 2), side + WALL_T, FLOOR_H, H, vertical);
-      piece(cx, cz, open / 2 + side / 2, side + WALL_T, FLOOR_H, H, vertical);
-      if (y0 > 0) piece(cx, cz, 0, open, FLOOR_H, y0, vertical);
-      if (H > y1) piece(cx, cz, 0, open, FLOOR_H + y1, H - y1, vertical);
+      if (door) aroundDoor(cx, cz, side, vertical);
+      else {
+        piece(cx, cz, -(open / 2 + side / 2), side + WALL_T, FLOOR_H, H, vertical);
+        piece(cx, cz, open / 2 + side / 2, side + WALL_T, FLOOR_H, H, vertical);
+        piece(cx, cz, 0, open, FLOOR_H, y0, vertical);
+        if (H > y1) piece(cx, cz, 0, open, FLOOR_H + y1, H - y1, vertical);
+      }
       strip(frames, nf++, cx, cz, 0, open, FLOOR_H + y0, FLOOR_H + y1, WALL_T * 0.9, vertical, PLY);
       const hgt = y1 - y0, mid = FLOOR_H + (y0 + y1) / 2;
       const diag = Math.hypot(open, hgt) * 0.86;
@@ -693,9 +717,7 @@ export function refreshPropsAndWalls() {
     }
     // Door: wall either side of a centred opening.
     const side = (TILE - DOOR_W) / 2;
-    piece(cx, cz, -(DOOR_W / 2 + side / 2), side + WALL_T, FLOOR_H, H, vertical);
-    piece(cx, cz, DOOR_W / 2 + side / 2, side + WALL_T, FLOOR_H, H, vertical);
-    if (H > DOOR_H) piece(cx, cz, 0, DOOR_W, FLOOR_H + DOOR_H, H - DOOR_H, vertical);
+    aroundDoor(cx, cz, side, vertical);
     if (type === 'breachedDoor') {
       // Breached: an empty doorway, the smashed leaf flat on the floor inside
       // and a splintered stub left on the hinge side.
@@ -772,7 +794,7 @@ export function refreshPropsAndWalls() {
     const post = m(0.12);
     for (const s of [-1, 1]) {
       const along = s * (DOOR_W / 2 + post / 2);
-      mark(cx + (vertical ? 0 : along), FLOOR_H, cz + (vertical ? along : 0), post, top, WALL_T * 1.5, edgeRot, DOOR_CASING);
+      mark(cx + (vertical ? 0 : along), FLOOR_H, cz + (vertical ? along : 0), post, H > DOOR_H ? DOOR_H + post : top, WALL_T * 1.5, edgeRot, DOOR_CASING);   // (up through the head, so the join doesn't show)
     }
     if (H > DOOR_H) mark(cx, FLOOR_H + DOOR_H, cz, DOOR_W + 2 * post, post, WALL_T * 1.5, edgeRot, DOOR_CASING);
     // The floor on each side of the doorway (0: the west/north cell, 1: the east/south one), relative to EY: the
@@ -880,7 +902,7 @@ export function refreshPropsAndWalls() {
   };
   for (const [b, cells] of byBuilding) sign(types.get(b), cells);
   for (const [r, cells] of byWing) sign(wings.get(r), cells);
-  dress.update(signs, { visible: ui.view === 'all' && !ui.lowWalls });
+  dress.update(signs, { visible: ui.view === 'all' && !lowWalls() });
 }
 
 export function deckLook(c, i) {
