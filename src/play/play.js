@@ -1696,20 +1696,20 @@ export function createPlay({
   function findScene(e, found, opts = {}) {
     const at = e.shown >= 0 ? e.shown : e.cell, sight = opts.sight ? findSight(opts.sight) : findFor(e.kind, e.code, (g()?.turn ?? 0) * 31 + e.cell + finds++, grid.cells[at].area);
     if (!sight || !(e.seat >= 0) || view.cutting || !group.visible) return false;
-    const w = { seat: e.seat, cell: e.cell, id: FIND, sight, short: opts.short ?? (botSeat(e.seat) || undefined), onEnd: opts.onEnd, patience: opts.patience ?? 8, since: performance.now(), out: { at, kind: e.kind, code: e.code }, later: [{ kind: 'end', fn: found }] };
+    const w = { seat: e.seat, cell: e.cell, id: FIND, sight, short: opts.short ?? (botSeat(e.seat) || undefined), onEnd: opts.onEnd, patience: opts.patience ?? 8, since: performance.now(), out: { at, kind: e.kind, code: e.code, pond: e.pond }, later: [{ kind: 'end', fn: found }] };
     if (sight.gear) characters.want(gearOf(sight)).catch(() => {});
     discoveries.prepare(clueOf(w));
     if (scenes.wait || scenes.cur) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
   const sided = (shot, side) => ({ ...shot, turns: shot.turns.map((y) => y * side) });     // (from the side where it happens: 1 their left, -1 their right)
-  const clueOf = (w) => ({ cell: w.out.at, visual: w.sight.visual, kind: w.out.kind, code: w.out.code, lair: false });
+  const clueOf = (w) => ({ cell: w.out.at, visual: w.sight.visual, kind: w.out.kind, code: w.out.code, pond: w.out.pond, lair: false });
   const gearOf = (sight) => `prop:${handPropOf(sight.gear).model}`;
   // They're put before it on the cut (and back after): as near as there's floor for them, and room to walk in from their left.
   function toFind(w, short) {
     const clue = discoveries.stage(clueOf(w)), a = view.actors[w.seat];
     if (!clue) return false;
-    const full = leadOf(w.sight, short), mid = clue.at(0, 2), pieces = nearby(piecesNear(mid, m(6)), mid, m(6)), up = w.sight.walk === 'up';
+    const full = leadOf(w.sight, short), mid = clue.at(0, clue.show.mid ?? 2), pieces = nearby(piecesNear(mid, m(6)), mid, m(6)), up = w.sight.walk === 'up';
     // (Up to it they come from behind where they stop; along it, from their left.)
     const stops = stopsFor(w.sight, clue.show), side = up ? clue.face : clue.face - Math.PI / 2;
     let best = null;
@@ -3158,7 +3158,7 @@ export function createPlay({
     const my = g()?.mystery;
     // Each clue's picture is where it belongs (game/cluePlaces.js: `shown`), with a trail from where it was found.
     const list = (my?.found ?? []).slice(0, view.shownFinds).map((f) => ({
-      cell: f.shown ?? f.cell, from: f.cell, kind: f.kind, code: f.code, visual: evidenceVisual(f.kind, f.code), lair: f.kind === 'lair',
+      cell: f.shown ?? f.cell, from: f.cell, pond: f.pond, kind: f.kind, code: f.code, visual: evidenceVisual(f.kind, f.code), lair: f.kind === 'lair',
     }));
     if (my && my.spawnCell >= 0 && !my.revealed) list.push({ cell: my.spawnCell, visual: 'spawn', lair: false });
     discoveries.update(list);

@@ -1856,7 +1856,7 @@ export function createProps(group, { firGeo, firMat, onModel = () => {} }) {
       const clutterIn = new Map();
       for (const it of clutter.items) (clutterIn.get(it.cell) ?? clutterIn.set(it.cell, []).get(it.cell)).push(it);
       grid.cells.forEach((c, i) => {
-        const variant = VARIANTS[c.sub]?.[c.walkable ? 'walkable' : 'blocked'];
+        const variant = VARIANTS[c.sub]?.[c.walkable || c.pond ? 'walkable' : 'blocked'];
         const { x, y } = grid.coords(i);
         let list = variant ? null : [];
         const type = c.area === 'indoor' ? typeAt(grid, i) : null;

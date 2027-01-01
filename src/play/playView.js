@@ -35,6 +35,7 @@ import { clearProps, __set_markerHidden, __set_markerExtras, __set_markerUsed, d
 import { camera, cellToWorld, controls, scene, wake, buildingSeeds, buildingStyle, setShoulderLens, renderer, unitBoxGeo, wallMat } from '../render/scene.js';
 import { createSceneShell } from '../render/sceneShell.js';
 import { BUILDING_TYPES, typeAt } from '../core/buildings.js';
+import { syncPonds } from '../game/pond.js';
 import { crateAt, turnsLeftInNight } from '../game/carePackage.js';
 import { sheetOpen } from './sheets.js';
 import { lightLevels } from '../render/tileLook.js';
@@ -194,6 +195,7 @@ export function init() {
 export function renderPlay() {
   if (ui.tool !== 'play') return;
   const s = play.state;
+  if (play.board) syncPonds(play.board, play.session.state);   // (and its deep water: pond.js)
   play.board?.syncLamps(play.session.state);   // a night loaded, or online: the lamps the Snuffer has put out (snuffer.js)
   renderTutorialCoach();   // the tutorial's coach (tutorial.js): hidden in any other game
   // (A new game, a restart or a load: the end screen's "back to results" pill goes.)

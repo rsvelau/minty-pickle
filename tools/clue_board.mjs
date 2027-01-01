@@ -4,7 +4,7 @@
 //   node tools/clue_board.mjs '{"map":"hawthorn-bend","dpr":2,"shots":[{"visual":"pawprints","code":"PA","cell":81,"t":[2,7],"dist":1,"out":"/tmp/pa"}]}'
 //
 // A shot: visual, code, cell (index on the map), t (seconds: one picture each), out (path, "-<t>.png" is added); and
-// dist (cells, 1.7), pitch (45), yaw (0), turn (degrees more yaw each picture, 0), dx, dy, dz (cells). "low": true beside "map" lowers the walls. Prints the clue's triangles and meshes.
+// dist (cells, 1.7), pitch (45), yaw (0), turn (degrees more yaw each picture, 0), dx, dy, dz (cells), pond ({ cells, from }: game/pond.js). "low": true beside "map" lowers the walls. Prints the clue's triangles and meshes.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 
@@ -31,7 +31,7 @@ for(const s of a.shots){
   const {cfg,sc,D,T,B}=window.M;
   const grid=cfg.grid, G=sc.scene;
   if(!window.disc){const parent=B.boardGroup; window.disc=D.createDiscoveries(parent,{cellToWorld:sc.cellToWorld,cellTop:i=>Math.max(B.visibleTop(i),cfg.WATER_Y)+0.01,terrainify:T.terrainify,doorShown:B.doorShown,wallShown:B.wallShown,onClear:B.clearProps}); window.disc.setGrid(grid);}
-  const list=s.none?[]:[{cell:s.cell,from:s.cell,kind:s.kind??'observation',code:s.code,visual:s.visual,lair:!!s.lair}];
+  const list=s.none?[]:[{cell:s.cell,from:s.cell,kind:s.kind??'observation',code:s.code,visual:s.visual,pond:s.pond,lair:!!s.lair}];
   window.disc.update([]);window.disc.update(list);
   const {x,y}=grid.coords(s.cell), pw=sc.cellToWorld(x,y); const gy=T.terrainHeight(pw.x,pw.z)+B.visibleTop(s.cell);
   const r=sc.renderer, cam=sc.camera, out=[];

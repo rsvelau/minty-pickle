@@ -47,7 +47,7 @@ function light(kit, size = 1) {
 // Returns how far they are turned.
 function come(kit, t, back = 0) {
   const { sight, ev } = kit, lead = kit.out.lead ?? leadOf(sight, kit.short()), left = kit.leading ? lead * PACE * (1 - clamp(t / lead)) : 0;
-  if (sight.walk === 'up') { kit.place(-left - back, 0, 0); return 0; }
+  if (sight.walk === 'up') { kit.place(-left - back, kit.out.clue.rise?.(kit.out.clue.stop.x, kit.out.clue.stop.z + left + back) ?? 0, 0); return 0; }
   const turned = -Math.PI / 2 * (1 - (kit.leading ? 0 : over(t, ev.turn, ev.face)));
   kit.place(-back, 0, turned, true, left);
   return turned;
@@ -614,12 +614,13 @@ function findEyes(kit) {
 function findLights(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3();
   const [along, right] = show.prints[stop.print], gap = new THREE.Vector3(stop.x - right, 0.03, along + stop.z);
+  const rise = out.clue.rise(stop.x, stop.z);
   let beat = null;
   Object.assign(show, { beat: 0, lure: 0, lit: 1, open: 0, ring: -1, deep: 1, zoom: 0 });
   return (dt, t) => {
     come(kit, t);
-    // (A clip keeps their feet on the ground: here there is none.)
-    if (!kit.leading) kit.place(-0.28 * over(t, ev.up + 0.05, ev.up + 0.5), -0.4 * over(t, ev.in - 0.08, ev.out + 0.06) * (1 - over(t, ev.up - 0.2, ev.up + 0.25)), 0, t < kit.len() - 0.04);      // (out of the close-up as it ends, before they let their arms fall)
+    // (A clip keeps their feet on the ground: here there is none. `rise`: the spaces' own plates, over the smooth land.)
+    if (!kit.leading) kit.place(-0.28 * over(t, ev.up + 0.05, ev.up + 0.5), rise - 0.55 * over(t, ev.in - 0.08, ev.out + 0.06) * (1 - over(t, ev.up - 0.2, ev.up + 0.25)), 0, t < kit.len() - 0.04);      // (out of the close-up as it ends, before they let their arms fall)
     if (kit.leading) { torch(null, 0, 0); kit.lit(0xa8e0c8, 0.005 * clamp(t)); return; }
     kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.35 }); });
     kit.once('in', () => { kit.sound('splash', { gain: 1, rate: 0.72 }); kit.sound('soil-gives', { gain: 0.3, rate: 0.8 }); });

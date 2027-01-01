@@ -81,7 +81,7 @@ export const mixHex = (a, b, t) => tmpColor2.set(a).lerp(new THREE.Color(b), t).
 export function cellLook(cell, level = 0, lamp = false) {
   // Returns { color, glow, height (tile top), pool: hexOrNull, poolY, poolScale }
   if (cell.lit && (powerOut || ((goingOut || lampsOut.size) && !(level > 0)))) cell = { ...cell, lit: false };
-  const blocked = !cell.walkable;
+  const blocked = !cell.walkable && !cell.pond;
   const isWater = cell.area === 'water';
   const look = SUB_LOOK[cell.sub] ?? {};
   const surfaceH = look.h ?? FLOOR_H;

@@ -21,6 +21,7 @@ import { EVENT_BY_ID } from '../game/cards/events.js';
 import { ATTACK_SIGHTS } from '../play/attackSights.js';
 import { ATTACK_TYPES, OBSERVATIONS } from '../game/cards/evidence.js';
 import { PLACES as CLUE_PLACES } from '../game/cluePlaces.js';
+import { pondFor } from '../game/pond.js';
 import { FINDS, findSights } from '../play/findSights.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { raiderPool } from '../game/minions.js';
@@ -567,7 +568,8 @@ async function reviewFinds(code, only = null) {
     renderPlay();
     snapDread();
     await wait(900);
-    await new Promise((done) => { if (!play.findScene({ kind: 'observation', code, seat, cell, shown: cell }, () => {}, { sight: sight.id, short, onEnd: done, patience: 20 })) done(); });
+    const size = OBSERVATIONS[code].pond, pond = size ? pondFor(st, play.board, { kind: 'observation', code }, cell, size) : null;     // (deep water lies near them, not under them)
+    await new Promise((done) => { if (!play.findScene({ kind: 'observation', code, seat, cell, shown: pond?.shore ?? cell, pond }, () => {}, { sight: sight.id, short, onEnd: done, patience: 20 })) done(); });
     await wait(1500);
   };
   const all = findSights(code);

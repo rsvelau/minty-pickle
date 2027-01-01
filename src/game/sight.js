@@ -35,7 +35,7 @@ function edgeOpen(grid, a, b, unlocked) {
   if (t === 'lockedDoor') return !!unlocked?.(k);   // shut, until a key opens it
   return true;
 }
-const cellOpen = (grid, i) => { const c = grid.cells[i]; return !!c && (c.walkable || c.area === 'water'); };
+const cellOpen = (grid, i) => { const c = grid.cells[i]; return !!c && (c.walkable || c.pond || c.area === 'water'); };
 
 // Can someone in cell `from` see cell `to`? A straight line between the two centres, walked in small
 // steps; every space it enters must be open (the last one, `to`, may hold anything) and every edge it
@@ -78,7 +78,7 @@ export function rememberCells(state, grid, test) {
   if (!state.seenCells) return [];
   const seen = new Set(state.seenCells);
   const found = [];
-  grid.cells.forEach((c, i) => { if (!seen.has(i) && (c.walkable || c.area === 'water' || c.sub === 'start') && test(i)) found.push(i); });
+  grid.cells.forEach((c, i) => { if (!seen.has(i) && (c.walkable || c.pond || c.area === 'water' || c.sub === 'start') && test(i)) found.push(i); });
   if (found.length) state.seenCells = [...state.seenCells, ...found];
   return found;
 }

@@ -285,6 +285,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     const anchor = anchorFor(d);
     const edge = anchor?.side ? anchor : null;
     if (edge) g.rotation.y = Math.atan2(-edge.dx, -edge.dy);
+    else if (d.pond) { const a = cellXY(d.pond.from), b = cellXY(d.cell); g.rotation.y = Math.atan2(a[1] - b[1], b[0] - a[0]); }     // (over its spaces, from where they come to it)
     else if (anchor?.toward) g.rotation.y = Math.atan2(-anchor.toward.dy, anchor.toward.dx);
     // Tracks on a street run along it (north-south when only those ends are open).
     else if (CLUES[d.visual]?.along && grid?.cells[d.cell]?.sub === 'street') {
@@ -293,6 +294,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
     const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null, floor: (grid && BUILDING_TYPES[typeAt(grid, d.cell)]?.floor) ?? cellOf(d.cell)?.sub ?? null };
+    if (d.pond) { ctx.long = d.pond.cells.length; anim.pond = d.pond.cells; decal.visible = false; }
     ctx.floorTint = SUB_LOOK[ctx.floor]?.unlit;
     // In a corner: which way along the wall the other one is (its local x), and what that is.
     if (edge?.turn) { ctx.corner = Math.round(edge.turn.dx * Math.cos(g.rotation.y) - edge.turn.dy * Math.sin(g.rotation.y)); ctx.side = edge.turn.type; }
@@ -376,7 +378,8 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     onClear(spots);
   }
   function place(it, off, shared) {
-    const p = cellToWorld(...cellXY(it.cell));
+    const p = cellToWorld(...cellXY(it.cell)), pond = it.anim.pond;
+    if (pond) p.add(cellToWorld(...cellXY(pond[0]))).add(cellToWorld(...cellXY(pond.at(-1)))).sub(cellToWorld(...cellXY(it.cell))).multiplyScalar(0.5);
     it.group.position.set(p.x, cellTop(it.cell), p.z);
     it.anim.decal.position.x = off[0]; it.anim.decal.position.z = off[1];
     // A clue sharing its cell stands smaller, so the pieces don't run into each other; one on a door, a wall or a
@@ -392,11 +395,11 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     }
     if (it.anim.prop && !it.anim.anchored) {
       it.anim.prop.position.set(off[0], 0, off[1]);
-      it.anim.prop.scale.setScalar(shared ? 0.55 : 0.8);
+      it.anim.prop.scale.setScalar(pond ? 1 : shared ? 0.55 : 0.8);
     }
     if (!it.group.parent) root.add(it.group);
     if (it.trail && !it.trail.parent) trails.add(it.trail);
-    it.group.traverse((o) => { if (o.userData.drape) drape(o, o.userData.drape === 'beyond' ? groundBeyond(it) : tileGround(it.cell)); });
+    it.group.traverse((o) => { if (o.userData.drape) drape(o, o.userData.drape === 'beyond' ? groundBeyond(it) : pond ? groundOver(it) : tileGround(it.cell)); });
   }
   // A clue as it is being found (src/play/findSights.js), for as long as its scene lasts. `show`: what its picture lets the
   // scene set, and its `frame`, what somebody finding it faces: the 'wall' it is on, the 'leaf' of its door as it hangs, or
@@ -425,14 +428,30 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     acted.add(it);
     makeRoom();
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    let ground = null;
     return {
       show, face: yaw + Math.PI,
+      // How far the clue's ground is above the smooth land there, metres: whoever acts on it stands on that (a deep pond's spaces).
+      rise(x, z) { if (!anim.pond) return 0; ground ??= groundOver(it); const p = this.at(x, z); return Math.max(0, ground(p.x, p.z) - terrainHeight(p.x, p.z)) * METERS_PER_CELL; },
       at(x, z) { const X = m(x), Z = m(z); return from.clone().add(new THREE.Vector3(X * cos + Z * sin, 0, Z * cos - X * sin)); },
       end: drop,
     };
   }
   // Have a clue's textures painted (a little each frame) before its scene cuts to it.
   function prepare(d) { const { group, anim } = build(d); group.traverse((o) => { if (o.isMesh && o !== anim.decal) o.geometry.dispose(); }); anim.decal.material.dispose(); }
+  // The ground of every space it lies on, from the clue's own level.
+  function groundOver(it) {
+    const over = it.anim.pond.map((c) => ({ c, p: cellToWorld(...cellXY(c)), at: tileGround(c), up: cellTop(c) - cellTop(it.cell) }));
+    const ground = (x, z) => { const o = over.reduce((a, b) => (Math.hypot(b.p.x - x, b.p.z - z) < Math.hypot(a.p.x - x, a.p.z - z) ? b : a)); return o.at(x, z) + o.up; };
+    // A tile folds along its diagonal, and two don't meet quite level: a mesh stretched straight over such a ridge would dip
+    // under it between its corners, so the whole of it lies as much higher as the worst of that comes to.
+    let lift = 0;
+    for (const { p } of over) for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) {
+      const x = p.x + a * 0.1, z = p.z + b * 0.1, mid = ground(x, z);
+      for (const [dx, dz] of [[0.08, 0], [0, 0.14], [0.07, 0.12], [0.07, -0.12]]) lift = Math.max(lift, mid - (ground(x + dx, z + dz) + ground(x - dx, z - dz)) / 2);
+    }
+    return (x, z) => ground(x, z) + lift;
+  }
   // The ground past the edge a clue stands against, from the clue's own level.
   function groundBeyond(it) {
     const far = it.anim.beyond;

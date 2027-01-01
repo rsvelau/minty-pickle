@@ -2594,7 +2594,7 @@ function seeThrough(g, a, b, target) {
   const t = g.edgeAt(edgeBetween(g, a, b));
   if (t && t !== 'window') return false;
   const c = g.cells[b];
-  return b === target || c.walkable || c.area === 'water';
+  return b === target || c.walkable || c.pond || c.area === 'water';
 }
 export function lineOfSight(board, a, b) {
   const g = board.grid;

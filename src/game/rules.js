@@ -42,6 +42,7 @@ import { travelOptions, afterTravel, isTravelEnd, hide, comeOut, board_ as board
 import { refreshThreat, onPlayerEnters, setupVictims, boltNow } from './monsterTurn.js';
 import { scriptedDie } from './script.js';
 import { setupTutorialNight, throwBreaker, breakerLive, tutorialAfter } from './tutorialNight.js';
+import { syncPonds } from './pond.js';
 import { setupMystery, evidenceObol, revealEvidence, attackObol, nameMonster, revealMonster, keepMark } from './mystery.js';
 import { summonMinion } from './minions.js';
 import { syncRescues, passSurvivor, stashSurvivor, towSlow, cantInvestigate, startTurnRescues, endTurnRescues } from './rescue.js';
@@ -85,7 +86,8 @@ import {
 // 8: Clue places (cluePlaces.js): a fitting card is dealt first, and a found card's picture may show elsewhere
 //    (mystery.found[].shown). Saves from before load as they were (no `shown`: the picture is where it was found).
 // 9: The light-source Equipment lights the board (lights.js; state.lights) instead of changing dice.
-export const RULES_VERSION = 9;
+// 10: Wandering Lights lies on deep water, over up to 3 spaces nobody can enter (pond.js; mystery.found[].pond).
+export const RULES_VERSION = 10;
 
 // Bring a saved state from an older version up to date (saveFormat.readSave
 // calls this). One step per version.
@@ -132,6 +134,7 @@ export function migrateState(state) {
     v = 7;
   }
   if (v < 8) v = 8;   // nothing to change: a find without `shown` shows where it was found
+  if (v < 10) v = 10; // nor here: a find without `pond` shuts no space
   // Saved before the traps left the Event deck (2026-12-03): they join the Equipment deck instead.
   if (state.decks) {
     const traps = ['coil-of-razor-wire', 'rusty-bear-trap', 'deadfall-trap', 'bonfire', 'summoning-circle'];
@@ -365,6 +368,7 @@ export function newGame(board, setup = {}) {
   const charOf = (id) => (id ? setup.characterData?.[id] ?? CHARACTER_BY_ID[id] ?? null : null);
   const config = structuredClone({ ...defaultConfig(), ...(setup.config ?? {}) });
   config.players = Math.max(1, Math.min(4, config.players | 0 || 4));
+  syncPonds(board, null);   // (the last night's deep water is gone)
   const start = board.startCell();
   const state = {
     version: RULES_VERSION,
@@ -571,6 +575,7 @@ export function applyAction(state, board, action) {
 function applyActionNow(state, board, action) {
   board.setPowerOut?.(state.global?.id === 'power-outage');
   board.syncLamps?.(state);   // the lamps the Snuffer has put out (snuffer.js)
+  syncPonds(board, state);    // the spaces under deep water (pond.js)
   const events = [];
   const fail = (error) => ({ ok: false, error, events: [] });
   if (!action || !ACTIONS.includes(action.type)) return fail('unknown action');

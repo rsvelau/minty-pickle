@@ -1303,7 +1303,7 @@ export class GridState {
         const { x, y } = this.coords(i);
         return {
           x, y, id: cellLabel(x, y),
-          area: c.area, sub: c.sub, walkable: c.walkable, bridge: c.bridge,
+          area: c.area, sub: c.sub, walkable: c.walkable || !!c.pond, bridge: c.bridge,   // (`pond`: shut for the night, game/pond.js)
           lit: c.lit, // light source here
           ...(c.lit ? { radius: c.radius } : {}),
           lamp: !!this.lampOn(i),

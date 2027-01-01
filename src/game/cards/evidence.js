@@ -68,7 +68,7 @@ export const OBSERVATIONS = {
     text: 'Furniture stacked hard against the door from inside the room, and no one in there to have stacked it.' },
   LH: { label: 'A Doorway That Repeats', visual: 'repeatingDoor', place: 'roomDoor',
     text: 'Through the doorway is the same room again, with you standing in it, your back turned.' },
-  PL: { label: 'Wandering Lights', visual: 'marshLights', place: 'softGround',
+  PL: { label: 'Wandering Lights', visual: 'marshLights', place: 'softGround', pond: 3,
     text: 'Pale lights hang over what looks like solid ground. Under the weed it is deep water, and someone\'s flashlight is still shining at the bottom.' },
   RF: { label: 'Roots Grown Overnight', visual: 'overnightRoots', place: 'any',
     text: 'Thick roots, burst up from below since yesterday. Their pale blossoms open and close, as if breathing.' },

@@ -464,7 +464,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### PL Wandering Lights · `marshLights` · 5 sets
 *(redesigned 2027-01-01, with its scene; awaiting approval)*
-- **Picture:** three pale lights hang low over mossy ground that isn't ground: a skin of weed, dead leaves and all, over a
+- **Picture:** pale lights hang low over a long stretch of mossy ground that isn't ground: a skin of weed, dead leaves and all, over a
   deep black pool. Where it is broken, somebody's flashlight shines up from the bottom, still on, among older ones that went
   out long ago. An old storm lantern is sunk in the bank; sedge, a drowned branch, mist where the lights light it.
 - **Why:** it answers the old card's loose end (why is there a dropped flashlight?): somebody followed them.
@@ -475,6 +475,9 @@ says why each holder leaves it, so the picture can be checked against every one.
   feet on the ground, so the act lowers the whole figure while they are in.)
 - **Fits:** Lantern Man and Erlking (lights that lead people off), Adze (a light that comes at night); Gloam (it puts lights
   out, and wants them in the dark); Borrowed Shadow (what you see isn't what is there).
+- **Size (designer, 2027-01-01):** three spaces in a row, two where three don't fit, out nearly to their edges; **nobody can
+  enter them** for the rest of the night, monsters included, but all can see across (`src/game/pond.js`). It is never under
+  anyone, on a marker, where the card turned up, or where it would cut a space off; the trail leads to its nearer end.
 - **Where:** `softGround`: outdoors, no street and no rock (a bog hole in the road would be as silly as a grave mound in a parlour).
 - **How:** one flat piece; its shader follows the sight down through the water to a baked bed, and adds up the beam in the murk
   on the way. The weed's hole (`open`), the ring and the drops (`ring`) and the lights (`lit`, `lure`) are the scene's.

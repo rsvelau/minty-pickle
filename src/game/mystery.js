@@ -20,11 +20,12 @@ import { scriptedDie } from './script.js';
 import { setupSecretWeak } from './rakshasa.js';
 import { monsterAvailability } from './objectives/scripts.js';
 import { MONSTER_BY_ID, MONSTER_POOLS, SKULL } from './cards/monsters.js';
-import { ATTACK_TYPES, evidenceLabel } from './cards/evidence.js';
+import { OBSERVATIONS, ATTACK_TYPES, evidenceLabel } from './cards/evidence.js';
 import { applyDamage } from './combat.js';
 import { evidenceSkill } from './stats.js';
 import { tiersFit, buildAttackBag, nextTier, tierDamage, TIER_INFO } from './attackTiers.js';
 import { cardFits, shownCell } from './cluePlaces.js';
+import { pondFor, syncPonds } from './pond.js';
 import { evidenceTurned } from './synergies.js';
 
 // What the team has found, as matchesEvidence reads it (works on the secret mystery and on publicState's copy).
@@ -214,17 +215,22 @@ export function revealEvidence(state, board, index, ctx, events) {
     if (other >= 0 && other !== index) [m.deck[index], m.deck[other]] = [m.deck[other], m.deck[index]];
   }
   const card = m.deck[index];
-  const shown = grid ? shownCell(grid, card, cell, shownCells(m)) : cell;
+  // Deep water covers the spaces it is on (pond.js): never the one they stand on.
+  const size = card.kind === 'observation' ? OBSERVATIONS[card.code]?.pond : 0;
+  const pond = grid && size ? pondFor(state, board, card, cell, size) : null;
+  const shown = pond ? pond.shore : grid ? shownCell(grid, card, cell, shownCells(m)) : cell;
   m.flipped.push(index);
   const more = m.pendingReveal.more ?? 0;
   m.pendingReveal = more > 0 && m.flipped.length < m.deck.length ? { ...m.pendingReveal, more: more - 1 } : null;
   const pl = state.players[state.cur];
-  const entry = { kind: card.kind, code: card.code, cell, shown, seat: pl.seat, time: ctx.time() };
+  const entry = { kind: card.kind, code: card.code, cell, shown, seat: pl.seat, time: ctx.time(), ...(pond ? { pond: { cells: pond.cells, from: pond.from } } : {}) };
   m.found.push(entry);
+  if (pond) syncPonds(board, state);
   if (card.kind === 'lair') m.spawnCell = shown; // it will rise here
   ctx.log(state, `${pl.name} found evidence at ${label(board, cell, ctx.cellLabel)}: ${evidenceLabel(card.kind, card.code)}` +
     `${card.kind === 'lair' ? ' (the Lair)' : ''}${shown !== cell ? `; the trail leads to ${label(board, shown, ctx.cellLabel)}` : ''}.`);
-  events.push({ type: 'evidence', seat: pl.seat, cell, shown, kind: card.kind, code: card.code, index });
+  if (pond) ctx.log(state, `Deep water covers ${pond.cells.length > 1 ? `${pond.cells.length} spaces` : 'the space'} there: nobody can cross it.`);
+  events.push({ type: 'evidence', seat: pl.seat, cell, shown, kind: card.kind, code: card.code, index, ...(pond ? { pond: entry.pond } : {}) });
   ruleOut(state, pl, ctx, events);
   identify(state, ctx, events);
   evidenceTurned(state, ctx, board);   // Luminol (synergies.js)
