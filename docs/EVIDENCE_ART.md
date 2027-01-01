@@ -145,7 +145,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | LH A Doorway That Repeats | approved 2027-01-01 |
 | PL Wandering Lights | approved 2027-01-01 |
 | RF Roots Grown Overnight | approved 2027-01-01 |
-| CH A Child's Shoe | built with its scene, awaiting approval |
+| CH A Child's Shoe | approved 2027-01-01 |
 
 ## Palette
 
@@ -503,7 +503,7 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Budget:** ~1,950 triangles, 3 draw calls, two baked pictures (the ground 512 px across, the bark 256 x 512: worked out per pixel, it flickers).
 
 ### CH A Child's Shoe · `childShoe` · 5 sets
-*One small shoe, laces still tied, pointing away from home.*
+*A child's shoe, laces still tied, pointing away from home. Beyond it stand others, much older, all pointing the same way.*
 - **Idea:** a child got up in the night and walked out of the front door, one shoe on and one foot bare, letting go of everything on the way: a blanket,
   a toy rabbit dragged by its ear. They stood still, both feet together; and there the tracks end, and the shoe stands. Nothing leads away.
 - **Fits:** the child-takers: the Adze, the Kappa, the Kuchisake-onna, La Llorona, the Erlking. No water, candy or song: nothing of who was waiting. No blood.

@@ -73,7 +73,7 @@ export const OBSERVATIONS = {
   RF: { label: 'Roots Grown Overnight', visual: 'overnightRoots', place: 'any', brambles: true,     // (rough going, as the Event card's: mystery.js)
     text: 'Thick, gnarled roots, burst up from below since yesterday. They are still growing.' },
   CH: { label: 'A Child\'s Shoe', visual: 'childShoe', place: 'nearFrontDoor',
-    text: 'One small shoe, laces still tied, pointing away from home.' },
+    text: 'A child\'s shoe, laces still tied, pointing away from home. Beyond it stand others, much older, all pointing the same way.' },
   HR: { label: 'Long Wet Hair', visual: 'wetHair', place: 'door',
     text: 'A strand wound round a door handle, wet, longer than anyone in town wears it.' },
   PB: { label: 'Blood With No Body', visual: 'woundlessBlood', place: 'any',
