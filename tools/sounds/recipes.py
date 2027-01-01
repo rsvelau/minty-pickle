@@ -447,6 +447,11 @@ def _():                             # one dry bone settling against the next, a
     m = Mix(.8)
     for t, g in ((0, 1), (r(.07, .1), .5), (r(.17, .22), .28), (r(.3, .36), .14)): m.put(wood(r(880, 1250), .09, .014, .0006), t, g).put(wood(r(2100, 2700), .05, .007, .0004), t, g * .4).put(grit(1800, 5200), t, g * .2)
     return body(m.mono, t60=.25, wet=.1)
+@sound('ember-breath', -20, 1, .03)
+def _():                             # embers drawing: a low rush of air into them, the crackle quickening with it; and it dies away in ticks
+    d = 1.9; up = curve(d, (0, 0), (.55, 1), (.8, .8), (1.5, .12), (d, 0)); m = Mix(2.1).put(bp(noise(d), 140, 620) * up, 0, .8).put(bp(noise(d), 1400, 4200) * up ** 2, 0, .12)
+    m.put(grains(1.8, 110, lambda: grit(1400, 7500), lambda t: np.interp(t, (0, .5, .9, 1.8), (.15, 1, .6, .05))), .02, .9)
+    return body(m.put(thump(62, .5, .2), .3, .4).mono, t60=.3, wet=.12)
 @sound('light-on', -24, 1, .03)
 def _():                             # the switch of a heavy flashlight
     return body(Mix(.3).put(wood(1500, .03, .01, .001), 0, .8).put(wood(2300, .025, .01, .001), .045, .5).mono, t60=.1, wet=.05)

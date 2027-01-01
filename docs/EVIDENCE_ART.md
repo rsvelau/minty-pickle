@@ -153,6 +153,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PB Blood With No Body | approved 2027-01-01 |
 | SY Torn Open From Above | approved 2027-01-01 |
 | BN Bones Picked Clean | approved 2027-01-01 |
+| BU A Burn That Didn't Spread | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -589,17 +590,19 @@ says why each holder leaves it, so the picture can be checked against every one.
   steps, and they stop, and put the light to their feet: the first bone. Up from it to the second, the third, and the heap, and over that
   to the skull at the top, which rocks. The camera goes where the light goes, and in on the heap. Sound: `bone-tick`.
 
-### BU A Burn That Didn't Spread · `coldBurn` · 3 sets
-*One deep scorch, still smoking, and nothing around it so much as singed.*
-- **Fits:** the Hellhounds (hellfire); the Ghūl (a jinn of smokeless fire); the Gremlin family (a short, an
-  arc).
-- **Place:** anywhere but a street. Two stagings: floorboards in a room, dry grass out of doors.
-- **Picture:** clean floorboards (in a room) or dry grass (out of doors, never on asphalt) with one black
-  scorch burned deep into them, an uneven patch: never a paw or a print, which would name the Hellhounds.
-  Not a scorch mark round it, not a cinder anywhere else.
-- **Wrong detail / beat:** thin smoke still rises, and embers in it breathe (continuous).
-- **Placeholder:** planks or a ring of dry grass, an uneven scorch texture, an ember glow, four
-  rising smoke puffs.
+### BU A Burn That Didn't Spread · `coldBurn` · 4 sets
+*Somebody burned away to ash where they sat. Their feet are still in their shoes, and nothing around them is so much as singed.*
+- **Fits:** the Hellhounds (hellfire); the Ghūl (a jinn of smokeless fire); the Gremlin family (a short, an arc); the Umbra (its
+  one Observation of its own).
+- **Place:** anywhere but a street. Two stagings: an armchair on a house's boards or carpet; anywhere else a folding canvas chair, that somebody carried there.
+- **How it got there:** somebody sat down, and caught fire, and only they did. (What people have always told of: the chair, the ash, the feet.)
+- **Picture** (`clues/coldBurn.js`, 2027-01-01): from behind, the chair is whole. In front it is burned out to its springs where they were, and
+  through the seat to the floor; under it ash, with pale chips in it; the floor burned black, and that stops dead. Their feet, in
+  their shoes, one fallen over; beside those a newspaper, not even yellowed. Until then it was a bare scorch.
+  The burn has no shape of its own: never a paw or a print, which would name the Hellhounds. No blood.
+- **Wrong detail / beat:** the embers round the edge of it brighten and sink again, as at a breath (12 s); smoke goes up all the time.
+- **Finding it** (`findBurn`, clip `Find_Burn`, 7.5 s): they come up behind somebody sitting in a chair, smoke going up as from a cigarette; put a
+  hand on its back, and lean over. From in front: nobody. They start back; their light falls on the feet; the embers brighten; in on the feet. Sound: `ember-breath`.
 
 ### SM A Dismantled Engine · `machinery` · 3 sets
 *Taken apart bolt by bolt and laid out in neat rows. It's still running, slick with something that isn't oil.*

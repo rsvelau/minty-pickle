@@ -317,6 +317,17 @@ def find_bones():
             (2.2, s(5, (17, 3), LIT(0.01, -0.13, 0.36), 0.3)), (2.5, s(5, (16, 3), LIT(0.01, -0.13, 0.36), 0.3)), (3.0, s(1, (8, 0), LIT(0.02, -0.08), 0.6)), (4.4, s(0, (7, 2), LIT(0.02, -0.07), 0.7)), (4.75, b((6, 0))), (5.1, b((5, 0), step="R")), (6.0, b((5, 0), 0.8, step="R"))]
 
 
+def find_burn():
+    """Behind a chair. A hand on the back of it; they lean over, the light with them, to see who it is. Nobody. They start back, the hand to their chest; the light finds the floor in front of it. They stand there."""
+    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, L=LIT(0.02, -0.1, 0.34): _shock(stand(lean, look, y=y, z=z, R=R, L=L), k)
+    on = lambda y=0.43, z=1.1, x=-0.13: ((x, y, z), (0.25, 1, -0.3), (0.1, -0.3, -1), (-1, -0.2, 0.2))
+    b = lambda lean, look, k=1.0, L=LIT(0.1, -0.2, 0.34), z=-0.06: _shock(H(P(body(lean, 0, look, loc=(0, 0, z)), legs("L", 24, 22, 5)), L=L, R=CHEST), k)
+    IN = ((0.33, 0.5, 1.3), (0, 0.8, -0.6), (-1, 0, 0.1), (1, 0, -0.6))
+    return [(0.0, stand(3, (8, 0), L=LOW)), (0.3, s(3, (10, 0))), (0.6, s(6, (14, -3), on(0.34, 1.2))), (0.9, s(10, (16, -4), on(), y=0.02)), (1.2, s(11, (16, -4), on(), y=0.02)),
+            (1.6, s(24, (22, -2), on(0.42), y=0.06, L=IN)), (1.9, s(28, (26, -2), on(0.42), y=0.07, L=IN)), (2.45, s(28, (28, -2), on(0.42), y=0.07, L=IN, k=0.3)),
+            (2.7, b(-8, (10, 0), 1.3)), (3.1, b(-3, (16, 0), 1.1)), (3.45, b(1, (24, 0), 1.0, L=LIT(0.1, -0.19, 0.36))), (4.2, b(2, (26, 0), 0.9, L=LIT(0.1, -0.19, 0.36))), (4.5, b(-4, (18, 0), 1.2, L=LIT(0.1, -0.19, 0.35))), (6.0, b(-3, (20, 0), 0.9, L=LIT(0.1, -0.19, 0.35)))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -352,6 +363,7 @@ CLIPS = {
     "Find_Nobody": (6.0, {"see": 0.15, "one": 0.35, "head": 1.0, "kneel": 1.35, "over": 2.3, "hit": 2.4, "look": 3.05, "up": 3.45, "air": 4.0, "next": 3.72, "go": 5.0, "short": 3.5}, find_nobody),
     "Find_Sky": (6.0, {"see": 0.15, "touch": 1.15, "curl": 1.5, "snatch": 2.08, "up": 2.75, "over": 3.5, "go": 4.6, "short": 3.5}, find_sky),
     "Find_Bones": (6.0, {"see": 0.2, "feet": 0.5, "second": 1.15, "third": 1.85, "heap": 2.5, "rock": 4.1, "back": 4.5, "short": 3.5}, find_bones),
+    "Find_Burn": (6.0, {"see": 0.2, "touch": 0.9, "lean": 1.2, "over": 1.75, "cut": 1.72, "back": 2.5, "feet": 3.3, "flare": 4.2, "short": 3.5}, find_burn),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

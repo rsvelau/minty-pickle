@@ -49,6 +49,7 @@ import { wetHair } from './clues/wetHair.js';
 import { woundlessBlood } from './clues/woundlessBlood.js';
 import { skyTorn } from './clues/skyTorn.js';
 import { pickedBones } from './clues/pickedBones.js';
+import { coldBurn } from './clues/coldBurn.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -286,44 +287,8 @@ export const CLUES = {
 
   pickedBones,
 
-  // BU A Burn That Didn't Spread: a scorch in the floorboards, or the dry grass, and nothing around it singed. A
-  // plain scorch, no print in it (a paw would name the Hellhounds; designer, 2026-12-29). Two stagings: boards indoors, a ring of dry grass outdoors. Beat: thin smoke, and embers that breathe.
-  coldBurn: {
-    paint(g, r) { specks(g, r, 30, 'rgba(15,10,8,0.35)', 60, 60, 136, 136, 3); },
-    prop(k, P, c) {
-      if (c.indoor) {
-        const plank = k.lit('#7a5a3a');
-        for (let i = 0; i < 6; i++) k.box(P, plank, 0.4, 0.06, 2.6, -1.05 + i * 0.42, 0.02, 0);
-      } else {
-        const straw = k.lit('#9a8a52');   // dry grass, all round it and untouched
-        for (let i = 0; i < 26; i++) {
-          const a = i * 2.4, r = 0.95 + (i % 5) * 0.12;
-          k.add(P, new THREE.ConeGeometry(0.06, 0.3 + (i % 3) * 0.08, 4), straw, Math.cos(a) * r, 0.15, Math.sin(a) * r, Math.sin(i) * 0.3, 0, Math.cos(i) * 0.3);
-        }
-      }
-      const scorch = k.tex('scorch', 128, 128, (g) => {
-        const gr = g.createRadialGradient(64, 70, 4, 64, 70, 46);
-        gr.addColorStop(0, 'rgba(5,3,2,1)'); gr.addColorStop(0.7, 'rgba(25,12,6,0.95)'); gr.addColorStop(1, 'rgba(60,30,10,0)');
-        g.fillStyle = gr; g.beginPath();   // one uneven patch, its edge licked out all round
-        for (let i = 0; i < 40; i++) {
-          const a = (i / 40) * TAU, r = 37 + Math.sin(a * 3 + 1) * 4 + Math.sin(a * 7) * 3 + (i % 2) * 2.5;
-          g.lineTo(64 + Math.cos(a) * r, 70 + Math.sin(a) * r);
-        }
-        g.closePath(); g.fill();
-      });
-      k.plane(P, k.texMat(scorch, { color: '#ffffff' }), 2.2, 2.2, 0, 0.085, 0, -Math.PI / 2);
-      const embers = k.add(P, new THREE.CircleGeometry(0.26, 12), k.glow('#ff5a10', 0.3), 0, 0.09, 0.08, -Math.PI / 2);
-      const smoke = [0, 1, 2, 3].map(() => k.ball(P, k.own('#8a8580', { opacity: 0, depthWrite: false }), 0.12, 0, 0, 0, 1));
-      return (t) => {
-        embers.material.opacity = 0.18 + 0.15 * (0.5 + 0.5 * Math.sin(t * 1.7));
-        smoke.forEach((s, i) => {
-          const u = (t * 0.25 + i / 4) % 1;
-          s.position.set(Math.sin(u * 5 + i) * 0.15, 0.15 + u * 2.2, Math.cos(u * 4 + i) * 0.1);
-          s.scale.setScalar(0.6 + u * 2); s.material.opacity = 0.35 * Math.sin(u * Math.PI);
-        });
-      };
-    },
-  },
+  // BU A Burn That Didn't Spread: somebody burned away to ash in their chair, and nothing about them singed. Beat: its embers brighten, as at a breath.
+  coldBurn,
 
   // SM A Dismantled Engine: an engine taken apart bolt by bolt and laid out in a row, still running, slick
   // with something that isn't oil. Beat: its fan turns on, and the whole block shudders.

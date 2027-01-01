@@ -654,6 +654,40 @@ function findBones(kit) {
   };
 }
 
+// A Burn That Didn't Spread: a chair with its back to them, whole, and smoke going up from it, as from somebody sitting there with a cigarette.
+// They put a hand on it, and lean over. From in front: nobody; what the fire left. Their light falls on the feet; and the embers brighten, as at a breath.
+function findBurn(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3();
+  const on = ([a, r, y], v) => v.set(stop.x - r, y, a + stop.z), blend = (A, B, k) => A.map((x, i) => x + (B[i] - x) * k);
+  let beat = null;
+  Object.assign(show, { beat: 0, zoom: 1, heat: 0.3 });
+  show.light(0, 0, 0, 0.3);
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.42 * over(t, ev.back, ev.back + 0.4);
+    come(kit, t, back);
+    const k = kit.leading ? clamp(t / 0.6) : 1, inn = kit.leading ? 0 : over(t, ev.lean, ev.over), down = kit.leading ? 0 : over(t, ev.feet - 0.25, ev.feet + 0.2);
+    // The light: on the back of it; over, and in; and from there to the floor in front.
+    on([show.top[0] + 0.05, show.top[1] + 0.12, 0.72], beam).lerp(on(show.seat, to), inn).lerp(on(show.feet, to), down);
+    torch(beam, 0, k, 1 - 0.6 * inn);
+    show.light(beam.z - stop.z, stop.x - beam.x, k * (0.75 + 0.25 * inn), 0.3 + 0.2 * inn);
+    if (kit.leading || t < ev.cut) { show.dim = 0.25; Object.assign(show.close, behind(kit.leading ? 0 : over(t, 0, ev.cut))); return; }
+    show.beat = t;
+    kit.once('cut', () => { beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    kit.once('back', () => { kit.sound('atk-gasp', { gain: 0.9 }); });
+    kit.once('flare', () => { kit.sound('ember-breath', { gain: 0.9 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    show.heat = 0.3 + 1.25 * over(t, ev.flare, ev.flare + 0.5) * (1 - over(t, ev.flare + 0.75, ev.flare + 1.5)) - 0.15 * over(t, ev.flare + 0.9, ev.flare + 1.5);
+    show.dim = 0.42;
+    kit.lit(0xff8a48, 0.004 + 0.012 * show.heat);      // (from under them)
+    const low = over(t, ev.feet - 0.2, ev.feet + 0.75), push = over(t, ev.flare + 0.7, kit.len() + 0.2);      // (and in on the feet, to end)
+    Object.assign(show.close, { at: blend(blend([0.02, 0.95, 0.25], [-0.08, 0.8, 0.05], low), [-0.36, 0.34, -0.24], push), from: blend(blend([-1.35, 1.2, -1.2], [-1.66, 0.62, -1.55], low), [-1.3, 0.55, -1.12], push) });
+    // (A phone's narrow screen: more to where they stand.)
+    const { at, from } = show.close, aside = 1 - 0.6 * push; show.closeTall = { at: [at[0] - 0.2 * aside, at[1], at[2] + 0.25 * aside], from: [from[0] - 0.1, from[1], from[2] - 0.05] };
+  };
+  // From behind it, them coming in on the left.
+  function behind(k) { return { at: blend([0.05, 0.95, 0.65], [0.12, 0.98, 0.5], k), from: blend([2.1, 1.35, 2.5], [1.85, 1.35, 2.15], k) }; }
+}
+
 // Long Wet Hair: they take hold of it to clear the knob, and it comes out of the lock, and comes (wetHair.js); it is drawn tight, and
 // their hand with it, and the knob goes round. They let go; it runs back in, as far as it was.
 function findHair(kit) {
@@ -910,4 +944,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findBurn, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

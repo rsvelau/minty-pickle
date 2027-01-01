@@ -96,6 +96,7 @@ Keep the total for all sounds under 4 MB (3.5 MB now; `tests/sound.test.js`): th
 | `flies-on`, `flies-rise` | sfx | Flies at a Sealed Door being found: thick on it, walking; all of them up at once, and away into the room |
 | `blood-drip` | sfx | Blood With No Body being found: one drop coming down in the pool, and on the back of a hand |
 | `bone-tick` | sfx | Bones Picked Clean being found: one bone settling against the next, as the skull at the top of the heap rocks |
+| `ember-breath` | sfx | A Burn That Didn't Spread being found: the embers brighten as at a breath, and sink |
 | `rag-curl`, `roof-groan` | sfx | Torn Open From Above being found: the scrap closing on their fingers; a broken beam easing overhead, and the air over the hole |
 | `roots-creep`, `light-on` | sfx | Roots Grown Overnight being found: the roots pushing on a few centimetres; their flashlight switched on |
 | `soil-press`, `soil-gives` | sfx | Coffin Under the Floorboards being found: a hand at the edge; the board under it gives, and the earth runs in after it |

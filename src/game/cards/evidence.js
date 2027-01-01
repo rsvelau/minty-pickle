@@ -83,7 +83,7 @@ export const OBSERVATIONS = {
   BN: { label: 'Bones Picked Clean', visual: 'pickedBones', place: 'any',
     text: 'Bones across the floor, gnawed white, and a heap of them beyond: ribs, spines, skulls. All of them are human.' },
   BU: { label: 'A Burn That Didn\'t Spread', visual: 'coldBurn', place: 'notStreet',
-    text: 'One deep scorch, still smoking, and nothing around it so much as singed.' },
+    text: 'Somebody burned away to ash where they sat. Their feet are still in their shoes, and nothing around them is so much as singed.' },
   SM: { label: 'A Dismantled Engine', visual: 'machinery', place: 'machine',
     text: 'Taken apart bolt by bolt and laid out in neat rows. It\'s still running, slick with something that isn\'t oil.' },
   VN: { label: 'A Wall of Missing Posters', visual: 'missingPosters', place: 'street',
