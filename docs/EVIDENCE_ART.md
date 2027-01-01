@@ -153,7 +153,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PB Blood With No Body | approved 2027-01-01 |
 | SY Torn Open From Above | approved 2027-01-01 |
 | BN Bones Picked Clean | approved 2027-01-01 |
-| BU Scorched Room | built with its scene, awaiting approval |
+| BU Scorched Room | approved 2027-01-01 (and SC Spontaneous Combustion, kept as a spare) |
 
 ## Palette
 
