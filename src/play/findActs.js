@@ -499,6 +499,49 @@ function findShoe(kit) {
 }
 const mix3 = (a, b, u) => a + (b - a) * u;
 
+// Long Wet Hair: they take hold of it to clear the knob, and it comes out of the lock, and comes (wetHair.js); it is drawn tight, and
+// their hand with it, and the knob goes round. They let go; it runs back in, as far as it was.
+function findHair(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3(), palm = new THREE.Vector3(), deep = stop.z - show.out, x0 = stop.x - show.hand[0];
+  // (What their fingers close on.)
+  const held = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.15, 7), new THREE.MeshLambertMaterial({ color: 0x100d10 }));
+  held.visible = false; kit.hold(held, 'R');
+  const FLOOR = 0.12;      // (the door is hung from under the floor they stand on)
+  let beat = null, dx = 0;
+  Object.assign(show, { beat: 0, zoom: 0, hold: 0, taut: 0, turn: 0, more: 0 });
+  return (dt, t) => {
+    const tug = over(t, ev.tight, ev.tight + 0.14), back = kit.leading ? 0 : 0.34 * over(t, ev.pull + 0.1, ev.more) * (1 - 0.55 * tug) + 0.5 * over(t, ev.let, ev.let + 0.5);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); return; }
+    // (Each stands where it is the hair that their own hand closes on.)
+    if (t > 0.3 && t < ev.pull) { kit.where('R', palm); dx = Math.max(-0.22, Math.min(0.22, dx + (x0 - palm.x) * Math.min(1, dt * 7))); }
+    kit.place(-back, out.clue.rise?.(stop.x, stop.z + back) ?? 0, 0, true, dx);
+    kit.where('R', palm);
+    show.beat = t;
+    kit.once('take', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); kit.sound('atk-press', { gain: 0.25 }); });
+    kit.once('pull', () => { kit.sound('roots-creep', { gain: 0.5, rate: 1.25 }); });
+    kit.once('tight', () => { kit.sound('sheets-shut', { gain: 0.9 }); kit.sound('atk-budge-metal', { gain: 0.6, rate: 0.9 }); });
+    kit.once('again', () => { kit.sound('atk-budge-metal', { gain: 0.7, rate: 0.8 }); });
+    kit.once('let', () => { kit.sound('atk-gasp', { gain: 0.8 }); kit.sound('roots-creep', { gain: 0.6, rate: 1.7 }); });
+    if (t > kit.len() - 0.4) beat?.stop(0.8);
+    show.hold = over(t, ev.take - 0.05, ev.take + 0.2) * (1 - over(t, ev.let, ev.let + 0.3));
+    held.visible = t > ev.take && t < ev.let;
+    if (t < ev.let + 0.05) show.at = [show.reach + (stop.x - palm.x) * show.side, palm.y + FLOOR, Math.max(0.06, stop.z - palm.z)];
+    show.taut = 0.35 * over(t, ev.take, ev.pull) + 0.65 * over(t, ev.tight - 0.05, ev.tight + 0.06) - over(t, ev.let + 0.5, ev.let + 1);
+    show.more = over(t, ev.pull + 0.15, ev.more) * (1 - 0.35 * over(t, ev.tight, ev.again)) * (1 - over(t, ev.let, ev.let + 0.7));
+    show.turn = 0.55 * tug + 0.6 * over(t, ev.again, ev.again + 0.16) + 0.5 * over(t, ev.let, ev.let + 0.35) - 1.65 * over(t, ev.let + 0.75, ev.let + 1.35);
+    const k = over(t, 0, ev.see), low = over(t, ev.more - 0.25, ev.more + 0.1) * (1 - over(t, ev.tight, ev.tight + 0.2));
+    beam.set(x0, mix3(1.5, show.hand[1] - 0.02, over(t, ev.see, ev.take - 0.1)), deep);
+    beam.lerp(to.set(x0, 0.1, deep - 0.3), low * 0.75);      // (down to what lies at their feet by now)
+    beam.z += back;
+    torch(beam, 0, k);
+    show.light(stop.x - beam.x, beam.y, 0.5 * k * (1 - 0.5 * low));
+    show.close.at = [show.hand[0], 0.9, 0.34]; show.close.from = [show.hand[0] - show.side * 1.45, 1.2, 1.1];     // (from the side of its hinges: from the other, the frame is in the way)
+    show.zoom = 0.85 * over(t, ev.see + 0.1, ev.take + 0.2) * (1 - 0.5 * over(t, ev.let, ev.let + 0.5));
+    kit.lit(0xd8d4cc, 0.008 * k);
+  };
+}
+
 // Mirrors Turned to the Wall: one of them turned round, and looked into; and it turns its back again, on its own cord.
 function findMirrors(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), next = new THREE.Vector3(), deep = stop.z - show.out;
@@ -710,4 +753,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

@@ -146,6 +146,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PL Wandering Lights | approved 2027-01-01 |
 | RF Roots Grown Overnight | approved 2027-01-01 |
 | CH A Child's Shoe | approved 2027-01-01 |
+| HR Long Wet Hair | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -522,10 +523,14 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Fits:** the long-haired women of the water and the night: the Banshee (combing it), the White Lady, the
   Pontianak, the Weeping Kappa (its cousin clue, from La Llorona), the Kuchisake-onna, La Llorona.
 - **Place:** a space with a door on one side. On the board's own door, round its knob, on this side.
-- **Picture:** the board's door with long black hair wound round its knob on this side, hanging to the floor
-  and coiling in a small wet patch.
-- **Wrong detail / beat:** it drips, steadily, on a night with no rain on this step (continuous).
-- **Placeholder:** nine black strands coiled round the knob (on the leaf) and pooling, falling drops.
+- **Picture** (redesigned 2027-01-01, `clues/wetHair.js`): the hair comes *out of the lock*, yards of it: wound round and
+  round the knob, plastered to the wood (up it as well as down), hanging to the floor and lying there in its own water.
+  Nobody is on the other side; an open door shows as much.
+- **Wrong detail / beat:** it drips, on a dry night; every 13 s it draws tight by itself, turns the knob, and lets it go.
+- **Finding it** (`findHair`): they take hold of it to clear the knob, and it comes, arm after arm of it, and heaps at their
+  feet. It goes tight, and has their arm straight; the knob turns. They let go, and it runs back in. Filmed from the side of
+  the hinges: from the other, the door's frame hides the lock.
+- **Leave out:** a comb, a dress, river weed, blood: each is one woman's.
 
 ### PB Blood With No Body · `woundlessBlood` · 5 sets
 *A pool with no trail and no victim. Fresh drops still fall into it out of the empty air.*

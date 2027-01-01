@@ -45,6 +45,7 @@ import { emptyBarricade } from './clues/emptyBarricade.js';
 import { repeatingDoor } from './clues/repeatingDoor.js';
 import { overnightRoots } from './clues/overnightRoots.js';
 import { childShoe } from './clues/childShoe.js';
+import { wetHair } from './clues/wetHair.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -274,34 +275,7 @@ export const CLUES = {
 
   childShoe,          // CH A Child's Shoe (clues/childShoe.js)
 
-  // HR Long Wet Hair: a strand wound round the handle of the board's own door, wet, longer than anyone in town
-  // wears it; it follows the leaf. Beat: it drips, steadily, onto a dry floor.
-  wetHair: {
-    on: 'door',
-    paint(g, r) {
-      g.fillStyle = 'rgba(15,25,30,0.5)'; blob(g, 128, 18, 22, r, 12);   // the wet at the door
-      specks(g, r, 12, 'rgba(15,25,30,0.4)', 100, 30, 56, 60, 2);       // drips leading off
-    },
-    prop(k, P, c) {
-      const L = c.leaf, f = c.face, hair = k.lit('#1c1816', { emissive: '#101820' });
-      const kx = KNOB.u, ky = KNOB.v, kz = f * KNOB.z;
-      k.add(L, new THREE.CircleGeometry(0.32, 14), k.own('#0e1a20', { opacity: 0.8 }), kx, GROUND + 0.005, f * 0.4, -Math.PI / 2);
-      const ends = [];
-      for (let i = 0; i < 9; i++) {
-        const pts = [];
-        for (let s = 0; s < 8; s++) { const a = s * 1.3 + i * 0.4; pts.push([kx + Math.cos(a) * 0.06, ky + Math.sin(a) * 0.06, kz + f * s * 0.006]); }
-        const a = i * 0.7, end = [kx + Math.cos(a) * 0.18, GROUND + 0.01, f * (0.42 + Math.sin(a) * 0.12)];
-        pts.push([kx + (i - 4) * 0.008, ky - 0.4, kz + f * 0.03], [kx + (i - 4) * 0.015, 0.2, kz + f * 0.1], [kx + (i - 4) * 0.03, GROUND + 0.02, f * 0.34], end);
-        k.tube(L, hair, pts, 0.016, 40);
-        if (i % 3 === 0) ends.push([kx + (i - 4) * 0.01, ky - 0.45, kz + f * 0.04]);
-      }
-      const drops = ends.map(() => k.add(L, new THREE.SphereGeometry(0.025, 6, 4), k.own('#9cc4d8', { opacity: 0.85 })));
-      return (t) => drops.forEach((d, i) => {
-        const u = ((t * 0.8 + i * 0.37) % 1), e = ends[i];
-        d.position.set(e[0], e[1] - (e[1] - GROUND) * u * u, e[2]); d.scale.y = 1 + u;
-      });
-    },
-  },
+  wetHair,            // HR Long Wet Hair (clues/wetHair.js)
 
   // PB Blood With No Body: a pool with no trail and no victim; a fresh drop falls into it from above, from
   // nothing (one staging for a room or out of doors: the board draws no ceilings, so it falls out of the air).
