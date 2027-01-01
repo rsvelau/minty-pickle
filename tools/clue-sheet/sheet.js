@@ -13,7 +13,7 @@ const frozen = q.has('t') ? Number(q.get('t')) : null;
 const only = q.get('only');
 
 // Which side of a door or window the tile looks from, and the stagings drawn twice.
-const OUTDOORS = new Set(['glassOut', 'hoofprints', 'childShoe', 'dragMarks', 'pawprints', 'marshLights', 'crackedPavement', 'missingPosters', 'machinery']);
+const OUTDOORS = new Set(['glassOut', 'hoofprints', 'childShoe', 'dragMarks', 'pawprints', 'marshLights', 'crackedPavement', 'missingPosters', 'runningEngine']);
 const TWO = { overnightRoots: [true, false], coldBurn: [true, false], skyTorn: [true, false] };
 const SHUT = new Set(['lockedClaws']);   // the locked room: its door shut, the red mark under it
 const entries = Object.entries(OBSERVATIONS).filter(([, o]) => !only || o.visual === only)

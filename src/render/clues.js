@@ -51,6 +51,7 @@ import { skyTorn } from './clues/skyTorn.js';
 import { pickedBones } from './clues/pickedBones.js';
 import { coldBurn } from './clues/coldBurn.js';
 import { scorchedRoom } from './clues/scorchedRoom.js';
+import { runningEngine } from './clues/runningEngine.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -291,30 +292,8 @@ export const CLUES = {
   // SC Spontaneous Combustion (a spare): somebody burned away to ash in their chair. BU Scorched Room: burns along two walls, the paper curled off, a hole with old wires in it.
   coldBurn, scorchedRoom,
 
-  // SM A Dismantled Engine: an engine taken apart bolt by bolt and laid out in a row, still running, slick
-  // with something that isn't oil. Beat: its fan turns on, and the whole block shudders.
-  machinery: {
-    paint(g, r) {
-      g.fillStyle = 'rgba(40,8,4,0.8)'; blob(g, 150, 150, 40, r, 14);
-      g.fillStyle = 'rgba(140,60,20,0.25)'; g.beginPath(); g.ellipse(140, 140, 16, 7, -0.3, 0, TAU); g.fill();
-    },
-    prop(k, P) {
-      k.box(P, k.lit('#3a3a34'), 2.4, 0.02, 1.0, -0.3, GROUND - 0.08, 1.1);           // the tarp
-      const block = k.group(P, 0.3, 0, -0.5), steel = k.lit('#6a6e72'), dark = k.lit('#3a3c40');
-      k.box(block, steel, 1.0, 0.7, 0.7); for (let i = 0; i < 4; i++) k.box(block, dark, 0.14, 0.18, 0.5, -0.33 + i * 0.22, 0.7, 0);
-      const fan = k.group(block, 0, 0.4, 0.4);
-      for (let i = 0; i < 4; i++) k.box(fan, dark, 0.06, 0.32, 0.02, 0, 0, 0, 0, 0, i * Math.PI / 2).geometry.translate(0, 0, 0);
-      k.cyl(fan, steel, 0.05, 0.05, 0.05, 0, 0, 0, Math.PI / 2);
-      const bolt = new THREE.CylinderGeometry(0.035, 0.035, 0.05, 6);
-      for (let i = 0; i < 12; i++) k.add(P, bolt, steel, -1.35 + i * 0.16, GROUND + 0.02, 1.0);
-      for (let i = 0; i < 4; i++) k.cyl(P, k.lit('#8a8e92'), 0.08, 0.08, 0.22, -1.2 + i * 0.32, GROUND - 0.06, 1.35, 0, 0, Math.PI / 2, 10);
-      k.add(P, new THREE.TorusGeometry(0.15, 0.04, 6, 14), steel, 0.5, GROUND + 0.02, 1.3, -Math.PI / 2);
-      return (t) => {
-        fan.rotation.z = t * 9;
-        block.position.y = Math.abs(Math.sin(t * 23)) * 0.012;
-      };
-    },
-  },
+  // SM A Dismantled Engine: a car with nothing under its hood, and all that was there set out in rows in front of it, running. Beat: it stops dead, and catches again.
+  runningEngine,
 
   // VN A Wall of Missing Posters: dozens of faces going back decades, the newest still wet with paste. Beat: the
   // newest one's corner peels and lifts, and it glistens.

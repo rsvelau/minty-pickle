@@ -290,7 +290,9 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     // Tracks on a street run along it (north-south when only those ends are open).
     else if (CLUES[d.visual]?.along && grid?.cells[d.cell]?.sub === 'street') {
       const { x, y } = grid.coords(d.cell), mask = streetMask(grid, x, y);
-      if ((mask & 5) && !(mask & 10)) g.rotation.y = Math.PI / 2;
+      const up = (mask & 5) && !(mask & 10), open = (bit) => (mask & bit) !== 0;
+      if (up) g.rotation.y = Math.PI / 2;
+      if (CLUES[d.visual].tail && (up ? !open(4) : !open(8))) g.rotation.y += Math.PI;      // (the way its tail lies, the road must go on)
     }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
     const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null, floor: (grid && BUILDING_TYPES[typeAt(grid, d.cell)]?.floor) ?? cellOf(d.cell)?.sub ?? null };

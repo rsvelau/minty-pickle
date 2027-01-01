@@ -154,6 +154,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | SY Torn Open From Above | approved 2027-01-01 |
 | BN Bones Picked Clean | approved 2027-01-01 |
 | BU Scorched Room | approved 2027-01-01 (and SC Spontaneous Combustion, kept as a spare) |
+| SM A Dismantled Engine | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -619,16 +620,21 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Finding it** (`findBurn`, clip `Find_Burn`, 7.5 s): they come up behind somebody sitting in a chair, smoke going up as from a cigarette; put a
   hand on its back, and lean over. From in front: nobody. They start back; their light falls on the feet; the embers brighten; in on the feet. Sound: `ember-breath`.
 
-### SM A Dismantled Engine · `machinery` · 3 sets
+### SM A Dismantled Engine · `runningEngine` · 4 sets
 *Taken apart bolt by bolt and laid out in neat rows. It's still running, slick with something that isn't oil.*
-- **Fits:** the Gremlin family (they take machines apart); the Clockwork Golem (its cousin clue, from the
-  Gremlin); the Pishtaco (its victims' fat greases the machines).
-- **Place:** a street, or a wrecked car.
-- **Picture:** an engine block on a tarp, its bolts, pistons and gaskets laid out in neat rows. A dark red
-  slick spreads under it.
-- **Wrong detail / beat:** with half its parts on the ground, its fan still turns and the block shudders
-  (continuous).
-- **Placeholder:** a block and valve covers, a four-blade fan, twelve bolts, four pistons, a ring, a red slick.
+- **Fits:** the Gremlin and its Swarm (they take machines apart, and machines mind them); the Clockwork Golem (something that looks to see how
+  works go together, and sets them going); the Pishtaco (what comes up in the cylinders is red, with fat in it: it sells its victims' fat to grease engines).
+- **Place:** a street (`machine`). Along the road, its tail where the road goes on (`tail` in `discoveries.js`).
+- **How did it get there?** It was in the car. The car is the point: its hood is up, its lamps are on, and its bay is empty.
+- **Picture** (`clues/runningEngine.js`): a small car, dull green going to rust, at the kerb. In front of it, on its own cover, all that was under the
+  hood, by size: the block on two timbers with its cylinders open, fan and belt going; head and valve cover; air cleaner, carburettor, dynamo,
+  filters; six pistons, a stain under each; ten valves; nine bolts. A red slick, marbled pale, comes over the block and runs down between the rows.
+- **Traps:** a red car (the designer has had enough of that one); parts strewn about (here the order is the horror); chrome all over, which reads as plastic;
+  purple slick (keep the sky's shine off it). No tools, no tracks, no hand.
+- **Wrong detail / beat:** it runs, and the pistons on the ground keep time with the fan. Every 15 s it stops dead, lamps and all, for 2 s; then it catches again, hard.
+- **Finding it** (`findEngine`, clip `Find_Engine`, 7.5 s): they come to a car that is running and lean in over its side with the light: there is no
+  engine in it. Their head comes round to the sound. They go down by the rows and put a hand out to a piston, and all of it stops; then it catches by
+  itself, the lamps blaze, and they are up and back. In on the open block. Sounds: `engine-idle`, `engine-stop`, `engine-catch`, `heartbeat`, `atk-gasp`.
 
 ### VN A Wall of Missing Posters · `missingPosters` · 4 sets
 *Dozens of faces going back decades. The newest is still wet with paste.*

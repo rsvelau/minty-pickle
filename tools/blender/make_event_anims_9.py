@@ -9,6 +9,7 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
   Find_Sky      Torn Open From Above: the scrap in their fingers, and it closes on them; up, at the hole; out from under it
   Find_Nobody   Blood With No Body: down by it, a hand over the clean place where a hand lay; a drop lands on it; they look up
   Find_Drag     Drag Marks to the Water: down by the shoe, a hand in the furrow; the water comes up over it
+  Find_Engine   A Dismantled Engine: over the side of a car, into an empty bay; round to the sound; a hand out to a piece of it; up and back
   Find_Scorch   Scorched Room: the light along the burn and round the corner; a hand near it; the paper rolls down off a hole
   Find_Shrine   Offerings Licked Clean: the light darts to the corners, finds the shrine, and sinks to the bowls
   Find_Hollow   A Hollow Body: a hand on a sleeper's shoulder dents it; the covers drawn down, the light put to the tear; away
@@ -337,6 +338,21 @@ def find_scorch():
             (2.68, b("L", -5, (8, 0), WARD(0.24, 1.2), k=1.4)), (2.9, b("L", -9, (12, 0), k=1.4)), (3.3, b("L", -6, (10, 0), k=1.1)), (3.8, b("L", 3, (10, 0), k=0.9)), (4.3, b("L", 10, (8, -2), k=0.7)), (4.7, b("L", 8, (7, 2), k=1.0)), (5.3, b("L", 6, (7, 3), k=0.9)), (6.0, b("L", 7, (7, 1), k=0.8))]
 
 
+def find_engine():
+    """Over the side of the car, a hand on it, the light in under the hood. Nothing there. Their head comes round to the sound; they turn to it. Down on a knee, a hand out to one of the pieces. It stops: so do they. It catches: up, and back from it, the hand to them."""
+    k = lambda lean, look, R, dz=0.0, sh=0.0, y=0.34: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz, y)), sh)
+    FENDER = ((-0.22, 0.53, 0.89), (0.1, 1, -0.1), (0.1, 0, -1), (-1, -0.3, 0.2))
+    IN = ((0.24, 0.5, 1.26), (0, 0.8, -0.6), (-1, 0, 0.1), (1, 0, -0.6))
+    s = lambda lean, look, R=FENDER, y=0.05, z=-0.05, sh=0.0, L=IN, turn=0: _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), sh)
+    pivot = P(H(P(body(5, 0, (16, 0), loc=(0, 0, -0.03)), {"thigh_L": ("r", (-26, -10, 0)), "shin_L": ("r", (40, 0, 0)), "foot_L": ("r", (-8, 0, 0)), "thigh_R": ("r", (4, 5, 0)), "shin_R": ("r", (8, 0, 0)), "foot_R": ("r", (-8, 0, 0))}), L=LIT(0, -0.14), R=CHEST), {})
+    up = P(H(P(body(0, 0, (8, 0), loc=(0, -0.04, -0.12)), legs("R", 30, 34)), R=WARD(0.26, 1.15), L=LIT(0, -0.12)), {})
+    b = lambda lean, look, sh=1.0, z=-0.05: _shock(H(P(body(lean, 0, look, loc=(0, 0, z)), legs("L", 24, 22, 5)), L=LIT(0.0, -0.1, 0.34), R=CHEST), sh)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, s(18, (14, 0), y=0.02)), (0.65, s(27, (16, 4))), (0.95, s(28, (18, -6))), (1.25, s(27, (14, 2))), (1.45, s(24, (4, 0), sh=0.5)), (1.62, s(18, (4, -46), sh=0.8)),
+            (1.85, _shock(pivot, 0.5)), (2.1, _shock(stand(6, (22, 0), z=-0.03, L=LIT(0, -0.14), R=CHEST), 0.6)), (2.6, _shock(stand(9, (24, 6), z=-0.04, L=LIT(0, -0.14), R=CHEST), 0.6)),
+            (2.95, k(22, (14, 2), FLAT(0.42, 0.46))), (3.25, k(38, (8, 0), FLAT(0.56, 0.1))), (3.42, k(42, (6, 0), FLAT(0.56, 0.02), sh=0.5)), (3.75, k(40, (-10, 2), FLAT(0.55, 0.05), sh=0.6)), (4.02, k(40, (-12, 0), FLAT(0.55, 0.05), sh=0.6)),
+            (4.17, k(18, (-8, 0), WARD(0.3, 0.98), sh=1.4)), (4.42, _shock(up, 1.3)), (4.7, b(-9, (10, 0), 1.4)), (5.1, b(-5, (12, 4), 1.1)), (5.6, b(-3, (12, 2), 1.0)), (6.0, b(-3, (12, 2), 0.9))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -373,6 +389,7 @@ CLIPS = {
     "Find_Sky": (6.0, {"see": 0.15, "touch": 1.15, "curl": 1.5, "snatch": 2.08, "up": 2.75, "over": 3.5, "go": 4.6, "short": 3.5}, find_sky),
     "Find_Bones": (6.0, {"see": 0.2, "feet": 0.5, "second": 1.15, "third": 1.85, "heap": 2.5, "rock": 4.1, "back": 4.5, "short": 3.5}, find_bones),
     "Find_Scorch": (6.0, {"see": 0.25, "corner": 1.15, "reach": 1.65, "touch": 2.1, "peel": 2.3, "off": 2.58, "open": 3.0, "look": 3.45, "glow": 4.5, "short": 3.5}, find_scorch),
+    "Find_Engine": (6.0, {"look": 1.42, "turn": 1.6, "face": 2.05, "rows": 2.1, "kneel": 2.85, "still": 3.38, "catch": 4.08, "up": 4.15, "block": 4.8, "short": 3.3}, find_engine),
     "Find_Burn": (6.0, {"see": 0.2, "touch": 0.9, "lean": 1.2, "over": 1.75, "cut": 1.72, "back": 2.5, "feet": 3.3, "flare": 4.2, "short": 3.5}, find_burn),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),

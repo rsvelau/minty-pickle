@@ -84,7 +84,7 @@ export const OBSERVATIONS = {
     text: 'Bones across the floor, gnawed white, and a heap of them beyond: ribs, spines, skulls. All of them are human.' },
   BU: { label: 'Scorched Room', visual: 'scorchedRoom', place: 'corner',
     text: 'Black burns run along the walls, level with the floor, and go on round the corner. The paper has browned and curled away. Where a hole is burned through, old wires show.' },
-  SM: { label: 'A Dismantled Engine', visual: 'machinery', place: 'machine',
+  SM: { label: 'A Dismantled Engine', visual: 'runningEngine', place: 'machine',
     text: 'Taken apart bolt by bolt and laid out in neat rows. It\'s still running, slick with something that isn\'t oil.' },
   VN: { label: 'A Wall of Missing Posters', visual: 'missingPosters', place: 'street',
     text: 'Dozens of faces going back decades. The newest is still wet with paste.' },

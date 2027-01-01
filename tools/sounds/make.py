@@ -28,10 +28,10 @@ def finish(x):
     f = min(len(x) // 4, dsp.N(.05)); x[-f:] *= np.linspace(1, 0, f)[:, None] ** 2
     x[:12] *= np.linspace(0, 1, 12)[:, None]
     return x * .87
-def write(path, x, stereo):
+def write(path, x, stereo, kbps=None):      # (a recipe may ask for fewer: deep rumbles need little)
     raw = (np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(dsp.SR), '-ac', str(x.shape[1]), '-i', '-', '-map_metadata', '-1',
-                    '-c:a', 'libmp3lame', '-b:a', '112k' if stereo else '80k', path], input=raw, check=True)
+                    '-c:a', 'libmp3lame', '-b:a', f"{kbps or (112 if stereo else 80)}k", path], input=raw, check=True)
 
 def render(name):
     R = RECIPES[name]; takes = []
@@ -42,7 +42,7 @@ def render(name):
     # One gain for all takes: level them to the quietest first (they peak at -1.2 dB).
     q = min(l for _, l in takes); files = []; size = 0
     for k, (x, l) in enumerate(takes):
-        f = f'{name}-{k + 1}.mp3'; write(os.path.join(OUT, f), x * 10 ** ((q - l) / 20), R['stereo'])
+        f = f'{name}-{k + 1}.mp3'; write(os.path.join(OUT, f), x * 10 ** ((q - l) / 20), R['stereo'], R['kbps'])
         files.append(f'sounds/made/{f}'); size += os.path.getsize(os.path.join(OUT, f))
     return name, files, q, max(len(x) for x, _ in takes) / dsp.SR, size
 
