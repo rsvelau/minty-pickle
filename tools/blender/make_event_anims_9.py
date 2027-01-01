@@ -6,6 +6,7 @@ How an investigator finds each clue: public/models/investigators/event-clips-9.g
                 and hold a light on it until there is nothing there
   Find_Paws     Giant Pawprints. Down on a knee, a hand over one; the next is trodden in front of them, and they're up
   Find_Claws    Claw Marks in a Locked Room. Their fingers down the cuts, then their hand back from the new ones
+  Find_Nobody   Blood With No Body: down by it, a hand over the clean place where a hand lay; a drop lands on it; they look up
   Find_Drag     Drag Marks to the Water: down by the shoe, a hand in the furrow; the water comes up over it
   Find_Shrine   Offerings Licked Clean: the light darts to the corners, finds the shrine, and sinks to the bowls
   Find_Hollow   A Hollow Body: a hand on a sleeper's shoulder dents it; the covers drawn down, the light put to the tear; away
@@ -280,6 +281,19 @@ def find_hair():
             (3.8, b("L", -1, (14, -4), leg(0.92), k=0.8)), (4.05, b("L", 0, (14, -4), leg(0.72), k=0.7)), (4.25, b("L", 0, (14, -4), leg(0.9), k=0.7)), (4.5, b("L", 1, (13, -4), leg(0.72), k=0.6)), (5.0, b("L", 3, (12, -4), leg(0.78), k=0.6)), (5.6, b("L", 5, (12, -4), leg(0.78), k=0.5))]
 
 
+def find_nobody():
+    """The light along it, head last. Down on a knee at the hand; their own out over it, slowly. A drop lands on the back of it. They keep still; turn it over, and look at it; and look up, and the light goes up, as slowly. Another comes out of nothing, and falls. Up, and back from it, and never a look away from up there."""
+    k = lambda lean, look, R, dz=0.0, sh=0.0, y=0.34: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz, y)), sh)
+    SEE = ((-0.14, 0.38, 0.9), (0.6, 0.55, 0.6), (0.2, 0.9, -0.5), (-1, 0, -0.4))
+    HELD = ((-0.2, 0.34, 0.82), (0.6, 0.45, 0.7), (0.3, 0.8, -0.5), (-1, 0, -0.4))
+    HIGH = ((0.2, 0.38, 0.86), (0, 0.35, 1), (-1, 0, 0.1), (1, 0, -0.5))
+    up = P(H(P(body(-4, 0, (-20, 0), loc=(0, 0.1, -0.13)), legs("R", 32, 36)), R=WARD(0.2, 1.05), L=((0.19, 0.34, 1.34), (0, 0.5, 1), (-1, 0, 0.1), (1, 0, -0.6))), {})
+    back = lambda look, z=-0.04, sh=0.7, x=0.0: _shock(H(P(body(-4, 0, look, loc=(x, 0.12, z)), legs("L", 24, 22, 5)), L=((0.19, 0.33, 1.38), (0, 0.5, 1), (-1, 0, 0.1), (1, 0, -0.6)), R=CHEST), sh)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, stand(8, (26, 14), z=-0.03, L=LOW)), (0.9, stand(9, (24, -10), z=-0.03, L=LIT(0.0, -0.1))), (1.35, k(22, (18, -6), FLAT(0.36, 0.5))), (1.85, k(50, (2, -6), FLAT(0.42, 0.42), -0.05)), (2.3, k(64, (-8, -6), FLAT(0.34, 0.42), -0.12, y=0.36)),
+            (2.42, k(63, (-8, -7), FLAT(0.335, 0.425), -0.12, 0.5, y=0.36)), (2.75, k(62, (-9, -6), FLAT(0.34, 0.425), -0.12, 0.3, y=0.36)), (3.1, k(20, (16, -8), SEE, 0.0, 0.3)), (3.4, k(18, (18, -8), SEE, 0.0, 0.3)),
+            (4.0, _shock(A._kneel(0, (-24, -4), R=HELD, L=HIGH), 0.5)), (4.55, _shock(A._kneel(-2, (-30, -2), R=HELD, L=HIGH), 0.5)), (5.0, _shock(A._kneel(-4, (-28, -2), R=HELD, L=HIGH), 0.9)), (5.3, _shock(up, 0.9)), (5.6, back((-20, 0))), (6.0, back((-17, 3), sh=0.5))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -312,6 +326,7 @@ CLIPS = {
     "Find_Roots": (5.6, {"on": 0.72, "see": 0.85, "creep1": 1.1, "along": 1.9, "creep2": 2.7, "tip": 3.1, "creep3": 4.2, "short": 3.3}, find_roots),
     "Find_Hair": (5.6, {"turn": 1.42, "face": 1.95, "see": 0.4, "reach": 0.7, "take": 1.1, "pull": 1.42, "round": 1.72, "lit": 2.1, "shake": 2.95, "wipe": 3.8, "short": 3.4}, find_hair),
     "Find_Shoe": (5.8, {"see": 0.2, "kneel": 1.0, "touch": 1.55, "raise": 2.05, "others": 2.45, "back": 3.5, "up": 3.85, "again": 4.25, "bare": 5.3, "short": 3.4}, find_shoe),
+    "Find_Nobody": (6.0, {"see": 0.15, "one": 0.35, "head": 1.0, "kneel": 1.35, "over": 2.3, "hit": 2.4, "look": 3.05, "up": 3.45, "air": 4.0, "next": 3.72, "go": 5.0, "short": 3.5}, find_nobody),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

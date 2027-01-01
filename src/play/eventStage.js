@@ -213,8 +213,17 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       // Where a hand (or anything hung from the figure) is.
       where: (o, out) => { (sockets[o] ?? o).getWorldPosition(out); return root.worldToLocal(out); },
       once: (name, fn) => { if (!done[name] && ev[name] !== undefined && t >= ev[name]) { done[name] = true; fn(); } },
+      // How high they are themselves, right under a point of the scene (null: nothing of them is there).
+      topOf: (p) => {
+        const from = root.localToWorld(new THREE.Vector3(p.x, p.y + 0.2, p.z)), ray = new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, m(0.35)), on = [];
+        ch.root.updateMatrixWorld(true);
+        ch.body.traverse((o) => { if (o.isSkinnedMesh && o.visible) { o.computeBoundingSphere(); THREE.SkinnedMesh.prototype.raycast.call(o, ray, on); } });
+        return on.length ? root.worldToLocal(on.reduce((a, b) => (a.distance < b.distance ? a : b)).point.clone()).y : null;
+      },
       // Put something in a hand; let() takes it out again, back into the scene where it is.
       hold: (o, side = 'R') => { const h = new THREE.Group(); h.add(o); sockets[side].add(h); held.push(h); o.position.set(0, 0, 0); return h; },
+      // Something on them that they aren't holding (their fingers stay as they are).
+      wear: (o, side = 'R') => { const h = new THREE.Group(); h.add(o); (sockets[side].parent ?? sockets[side]).add(h); held.push(h); return h; },
       let: (h) => { const o = h.children[0], p = kit.where(h, new THREE.Vector3()); h.removeFromParent(); held.splice(held.indexOf(h), 1); root.add(o); o.position.copy(p); return o; },
       fling: (o, p, v, floor, spin, slow = 1) => { root.add(o); o.position.copy(p); flying.push({ o, v, floor, spin, slow, down: false }); },
       // A cord or a string between two points: line.set(a, b).

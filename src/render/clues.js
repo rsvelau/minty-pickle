@@ -46,6 +46,7 @@ import { repeatingDoor } from './clues/repeatingDoor.js';
 import { overnightRoots } from './clues/overnightRoots.js';
 import { childShoe } from './clues/childShoe.js';
 import { wetHair } from './clues/wetHair.js';
+import { woundlessBlood } from './clues/woundlessBlood.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -277,30 +278,7 @@ export const CLUES = {
 
   wetHair,            // HR Long Wet Hair (clues/wetHair.js)
 
-  // PB Blood With No Body: a pool with no trail and no victim; a fresh drop falls into it from above, from
-  // nothing (one staging for a room or out of doors: the board draws no ceilings, so it falls out of the air).
-  // Beat: the drop gathers in the empty air, falls, and rings the pool.
-  woundlessBlood: {
-    paint(g, r) {
-      g.fillStyle = 'rgba(48,2,4,0.95)'; blob(g, 128, 132, 36, r, 20);
-      g.fillStyle = 'rgba(85,6,10,0.6)'; blob(g, 122, 127, 20, r, 12);
-      g.fillStyle = 'rgba(255,200,200,0.14)'; g.beginPath(); g.ellipse(114, 120, 10, 4, -0.4, 0, TAU); g.fill();
-    },
-    prop(k, P) {
-      const drop = k.add(P, new THREE.SphereGeometry(0.04, 8, 6), k.lit('#6a0008'));
-      const ring = k.add(P, new THREE.RingGeometry(0.85, 1, 24), k.own('#7a0a10', { opacity: 0, side: THREE.DoubleSide }), 0, GROUND + 0.02, 0.1, -Math.PI / 2);
-      return (t) => {
-        const u = (t % 1.8) / 1.8;
-        const fall = clamp01((u - 0.25) / 0.35);
-        drop.visible = u > 0.05 && fall < 1;
-        drop.position.set(0, 2.5 - (2.5 - GROUND) * fall * fall, 0.1);
-        drop.scale.setScalar(u < 0.25 ? 0.3 + u * 2.8 : 1);
-        drop.scale.y *= 1 + fall * 1.5;
-        const sp = clamp01((u - 0.6) / 0.4);
-        ring.scale.setScalar(0.05 + sp * 0.25); ring.material.opacity = sp > 0 ? 0.9 * (1 - sp) : 0;
-      };
-    },
-  },
+  woundlessBlood,     // PB Blood With No Body (clues/woundlessBlood.js)
 
   // SY Torn Open From Above: part of a roof wrenched away from above. Two stagings: in a room,
   // the roof come down onto the floor (a split rafter, shingles, laths); outdoors, against the board's own wall,

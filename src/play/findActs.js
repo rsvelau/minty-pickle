@@ -499,6 +499,72 @@ function findShoe(kit) {
 }
 const mix3 = (a, b, u) => a + (b - a) * u;
 
+// Blood With No Body: the light goes up along whoever lay there, to the head, and a drop comes down on the chest. Their hand over the
+// clean place where a hand lay; the next lands on it. They look at it, and up, and the light with them, slowly: nothing, as high as
+// it goes. Then one gathers there, out of nothing, in the light, and falls (woundlessBlood.js).
+// A drop that has come down on something: a low round of it, and what it threw out.
+function splat(r) {
+  const g = new THREE.SphereGeometry(r, 18, 6), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.3 * Math.sin(a * 5 + 1) * Math.sin(a * 2 + 0.6) + 0.12 * Math.sin(a * 9); p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.3, p.getZ(i) * k * 1.15); }
+  g.computeVertexNormals(); return g;
+}
+function findNobody(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit), beam = new THREE.Vector3(), to = new THREE.Vector3(), palm = new THREE.Vector3();
+  const on = (a, r, v, y = 0.05) => v.set(stop.x - r, y, a + stop.z), [chest, hand, head] = show.drips, fall = (h) => Math.sqrt(2 * h / 9.8);
+  const spot = kit.shape(splat(0.017), 0x6a070c, { glow: 0.25 }), at = new THREE.Vector3(), q = new THREE.Quaternion();
+  spot.visible = false; const worn = kit.wear(spot, 'R');
+  // The middle of their hand: on from the wrist's end of it, the way the fingers go.
+  const middle = (v) => { kit.where('R', v); worn.updateWorldMatrix(true, false); at.set(0, 1, 0).transformDirection(worn.matrixWorld); kit.root.getWorldQuaternion(q).invert(); return v.addScaledVector(at.applyQuaternion(q), 0.085); };
+  let beat = null, dx = 0, dz = 0, wet = false, top = 0.045;
+  Object.assign(show, { beat: 0, zoom: 0, drop: null });
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.45 * over(t, ev.go + 0.25, ev.go + 0.75);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); show.light(chest[0], chest[1], 0); return; }
+    // (No two of them are built alike: each comes down where it is the hand's place that their own is over.)
+    middle(palm);      // (as they would be without it: come() has just put them there)
+    if (t > ev.see && t < ev.over) {
+      const k = Math.min(1, dt * 7), near = (v, by) => v + (Math.max(-0.25, Math.min(0.25, by)) - v) * k;
+      dx = near(dx, stop.x - hand[1] - palm.x); dz = near(dz, hand[0] + stop.z - palm.z);
+    }
+    kit.place(dz - back, 0, 0, true, dx);
+    middle(palm);
+    show.beat = t;
+    kit.once('over', () => { const y = kit.topOf(palm); if (y !== null) top = Math.max(0, Math.min(0.08, y - palm.y)); });      // (the back of their hand)
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.35 }); });
+    kit.once('one', () => { kit.sound('blood-drip', { gain: 0.8 }); });
+    kit.once('hit', () => { kit.sound('blood-drip', { gain: 0.5, rate: 1.35 }); });
+    kit.once('up', () => { beat?.stop(0.3); beat = kit.sustain('heartbeat', { gain: 0.55 }); });
+    const lands = ev.next + show.gather + fall(show.air);
+    if (!kit.short() && t > lands && !show.landed) { show.landed = true; kit.sound('blood-drip', { gain: 1 }); }
+    kit.once('go', () => { kit.sound('atk-gasp', { gain: 0.5 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    // The drops, each timed to come down when it is looked for: on the chest, on the back of their hand; and the last, from the start.
+    if (t < ev.head) show.drop = { i: 0, age: t - ev.one + show.gather + fall(show.air) };
+    else if (t < ev.look) show.drop = { i: 1, age: t - ev.hit + show.gather + fall(show.air - palm.y - top), hand: [palm.z - stop.z, stop.x - palm.x, palm.y + top] };
+    else show.drop = { i: 0, age: t - ev.next };
+    if (t >= ev.hit && !wet) {
+      // (On whatever of the hand is uppermost, and it stays there as the hand turns.)
+      wet = true; const h = spot.parent; kit.root.localToWorld(at.copy(palm).add(to.set(0, top, 0))); h.worldToLocal(at); spot.position.copy(at);
+      spot.quaternion.copy(h.getWorldQuaternion(q).invert()); spot.visible = true;
+    }
+    // The light: along them from their feet, to the head, to the hand; then up, as slowly as they dare.
+    const k = over(t, ev.see, ev.see + 0.4), rise = over(t, ev.up, ev.air + 0.25), sway = Math.sin(t * 1.9) * 0.1 * rise * (1 - over(t, ev.next + 0.3, ev.next + 0.8));
+    on(chest[0], chest[1] - 1.3, beam).lerp(on(head[0], head[1], to), over(t, ev.see, ev.head)).lerp(on(hand[0], hand[1], to), over(t, ev.head + 0.1, ev.kneel + 0.2));
+    beam.lerp(on(chest[0], chest[1] + sway, to, show.air - 0.05), rise);
+    torch(beam, 0, k, 1 - 0.35 * show.zoom);
+    show.light(beam.z - stop.z, stop.x - beam.x, 1.5 * k * (1 - 0.8 * rise), rise);
+    // A cut, in on the two hands; then down on the far side, low over the blood, looking up at them, and at what they are looking at.
+    const look = over(t, ev.look + 0.1, ev.air + 0.1), low = (a, b) => a + (b - a) * look;
+    const held = over(t, ev.look - 0.3, ev.look + 0.2);
+    const drop = Math.max(0, t - ev.next - show.gather), follow = over(drop, 0.06, fall(show.air) + 0.12);      // (and the camera goes down with the last of them)
+    show.close.at = [low(hand[1] - 0.1, chest[1] + 0.12), low(0.3 + 0.6 * held, 2.0 - 1.68 * follow), -low(hand[0] - 0.05 - 0.15 * held, hand[0] + 0.25)];
+    show.close.from = [low(hand[1] + 0.5, chest[1] + 1.05), low(1.3 - 0.1 * held, 0.95 + 0.25 * follow), -low(hand[0] + 0.6 + 0.5 * held, chest[0] + 2)];
+    show.zoom = t < ev.kneel + 0.4 ? 0 : 1;
+    kit.lit(0xe0d0b0, 0.004 * k);
+  };
+}
+
 // Long Wet Hair: they take hold of it to clear the knob, and it comes out of the lock, and comes (wetHair.js); it is drawn tight, and
 // their hand with it, and the knob goes round. They let go; it runs back in, as far as it was.
 function findHair(kit) {
@@ -755,4 +821,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findNobody, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

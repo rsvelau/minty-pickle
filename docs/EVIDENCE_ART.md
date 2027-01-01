@@ -149,7 +149,8 @@ clue at a time down the list, each approved before the next. The rules above sta
 | PL Wandering Lights | approved 2027-01-01 |
 | RF Roots Grown Overnight | approved 2027-01-01 |
 | CH A Child's Shoe | approved 2027-01-01 |
-| HR Long Wet Hair | approved 2027-01-01, live with its scene |
+| HR Long Wet Hair | approved 2027-01-01 |
+| PB Blood With No Body | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -540,12 +541,18 @@ says why each holder leaves it, so the picture can be checked against every one.
 ### PB Blood With No Body · `woundlessBlood` · 5 sets
 *A pool with no trail and no victim. Fresh drops still fall into it out of the empty air.*
 - **Fits:** the Redcap family (the cap dyed in blood); the Dullahan family (the basin of blood it throws); the
-  Pontianak; the Kuchisake-onna; the Manananggal (it drips through the roof as it feeds).
-- **Place:** anywhere (one staging: the board draws no ceilings, so the drop gathers in the empty air).
-- **Picture:** a dark pool on the floor or the ground, with no trail leading to it or from it.
-- **Wrong detail / beat:** a drop gathers in the empty air about 2.5 m above it, falls, and rings out in the
-  pool (1.8 s).
-- **Placeholder:** a dark blood decal, a drop forming in the air and falling, its ring.
+  Pontianak; the Kuchisake-onna; the Manananggal. Each has the blood and leaves no body, so nothing says how they went.
+- **Place:** anywhere (one staging for a room and out of doors).
+- **How it got there:** somebody lay there while it spread and dried round them, and then they were gone: nothing was dragged
+  through it, and nobody stepped in it.
+- **Picture** (`clues/woundlessBlood.js`, 2027-01-01): a dark pool over most of the space, dried and cracked at its edge, and in it
+  a clean space in the shape of a person, one arm flung out, the hand open. Fresh spots on the chest, the head and the palm.
+- **Wrong detail / beat:** every 2.9 s a drop gathers out of nothing 2.15 m up, over the chest, the head or the hand, and falls: as
+  if they were up there yet, as they lay. No higher: under any ceiling, and too low to be dropped by something flying.
+- **Finding it** (`findNobody`, clip `Find_Nobody`, 7.5 s): the light goes up along whoever lay there to the head, and a drop comes down on
+  the chest. They kneel and hold a hand over where a hand lay; the next drop lands on the back of it. They look at it, and up, and the
+  light with them: nothing. One gathers there in the light, hangs, and falls, and the camera goes down with it to the whole shape.
+  Sound: `blood-drip`. What is on them is `kit.wear`, not `kit.hold` (fingers close on what is held); `kit.topOf` finds the back of a hand.
 
 ### SY Torn Open From Above · `skyTorn` · 4 sets
 *Part of a roof wrenched away from above. The dark scrap caught on a nail could be feather or hide.*

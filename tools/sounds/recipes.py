@@ -425,6 +425,12 @@ def _():                             # thick roots pushing on over a floor, a fe
     m.put(bowed(r(58, 70), d) * curve(d, (0, 0), (.4, 1), (.8, .5), (d, 0)), 0, .22)
     for t in (.2, .5, .66, .95): m.put(wood(r(150, 290), .14, .02, .003), t + r(-.05, .05), r(.2, .5))
     return body(m.mono, t60=.25, wet=.1)
+@sound('blood-drip', -22, 2, .04)
+def _():                             # one thick drop from a height into a thin wet pool on a hard floor: a small flat slap, and the round note under it
+    f = r(360, 430); n = .09; g = np.arange(int(44100 * n)) / 44100
+    m = Mix(.5).put(grains(.02, 300, lambda: grit(1200, 6000), lambda t: np.exp(-t / .006)), 0, .5).put(thump(150, .05, .012), 0, .5)
+    m.put(np.sin(2 * np.pi * (f * g + f * 4.5 * g ** 2)) * np.exp(-g / .022) * np.clip(g / .003, 0, 1), .014, .55)
+    return body(m.mono, t60=.5, wet=.22)
 @sound('light-on', -24, 1, .03)
 def _():                             # the switch of a heavy flashlight
     return body(Mix(.3).put(wood(1500, .03, .01, .001), 0, .8).put(wood(2300, .025, .01, .001), .045, .5).mono, t60=.1, wet=.05)

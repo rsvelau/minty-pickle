@@ -119,5 +119,6 @@
   "frost-spread": {"files": ["sounds/made/frost-spread-1.mp3"], "gain": 0.66, "vary": 0.03},
   "wardrobe-down": {"files": ["sounds/made/wardrobe-down-1.mp3"], "gain": 1.6, "vary": 0.03},
   "roots-creep": {"files": ["sounds/made/roots-creep-1.mp3", "sounds/made/roots-creep-2.mp3"], "gain": 0.24, "vary": 0.03},
-  "light-on": {"files": ["sounds/made/light-on-1.mp3"], "gain": 0.88, "vary": 0.03}
+  "light-on": {"files": ["sounds/made/light-on-1.mp3"], "gain": 0.88, "vary": 0.03},
+  "blood-drip": {"files": ["sounds/made/blood-drip-1.mp3", "sounds/made/blood-drip-2.mp3"], "gain": 0.43, "vary": 0.04}
 }

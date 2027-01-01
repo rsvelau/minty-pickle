@@ -160,6 +160,7 @@ def('sheets-tear', 'sfx', (t, o) => hiss(t, o, { f: 3200, q: 0.8, a: 0.1, d: 0.2
 def('flies-on', 'sfx', (t, o) => { for (const f of [131, 142, 156]) tone(t, o, { f, type: 'sawtooth', a: 0.4, hold: 2.2, d: 0.6, peak: 0.02 }); });
 def('flies-rise', 'sfx', (t, o) => { for (const f of [178, 191, 214, 366]) tone(t, o, { f, type: 'sawtooth', a: 0.05, hold: 1.1, d: 1.8, peak: 0.04 }); });
 def('soil-press', 'sfx', (t, o) => { hiss(t, o, { f: 900, f2: 400, q: 1, a: 0.01, d: 0.2, peak: 0.4 }); });
+def('blood-drip', 'sfx', (t, o) => { hiss(t, o, { f: 1800, q: 2, a: 0.001, d: 0.03, peak: 0.25 }); tone(t + 0.012, o, { f: 420, f2: 900, type: 'sine', a: 0.004, d: 0.07, peak: 0.4 }); });
 def('roots-creep', 'sfx', (t, o) => { for (const k of [0.1, 0.35, 0.6, 0.9]) hiss(t + k, o, { f: rnd(300, 900), q: 3, a: 0.04, d: 0.16, peak: 0.2 }); });
 def('light-on', 'sfx', (t, o) => { for (const k of [0, 0.045]) hiss(t + k, o, { f: 3200, q: 3, a: 0.001, d: 0.02, peak: 0.4 }); });
 def('soil-gives', 'sfx', (t, o) => { hiss(t, o, { f: 1700, f2: 500, q: 1, a: 0.002, d: 0.09, peak: 0.8 }); hiss(t + 0.1, o, { f: 1500, f2: 600, q: 0.8, a: 0.05, d: 1.2, peak: 0.4 }); });
