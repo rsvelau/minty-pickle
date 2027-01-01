@@ -143,7 +143,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CS Frost That Won't Melt | approved 2026-12-31 |
 | BA Barricaded From Inside | approved 2026-12-31 |
 | LH A Doorway That Repeats | approved 2027-01-01 |
-| PL Wandering Lights | built with its scene, awaiting approval |
+| PL Wandering Lights | approved 2027-01-01 |
 
 ## Palette
 
@@ -463,7 +463,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   calls): 3 of them, 2 without shadows, and only during the scene.
 
 ### PL Wandering Lights · `marshLights` · 5 sets
-*(redesigned 2027-01-01, with its scene; awaiting approval)*
+*(redesigned and approved 2027-01-01, with its scene)*
 - **Picture:** pale lights hang low over a long stretch of mossy ground that isn't ground: a skin of weed, dead leaves and all, over a
   deep black pool. Where it is broken, somebody's flashlight shines up from the bottom, still on, among older ones that went
   out long ago. An old storm lantern is sunk in the bank; sedge, a drowned branch, mist where the lights light it.
