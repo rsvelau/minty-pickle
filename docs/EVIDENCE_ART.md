@@ -151,7 +151,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CH A Child's Shoe | approved 2027-01-01 |
 | HR Long Wet Hair | approved 2027-01-01 |
 | PB Blood With No Body | approved 2027-01-01 |
-| SY Torn Open From Above | built with its scene, awaiting approval |
+| SY Torn Open From Above | approved 2027-01-01 |
 
 ## Palette
 
