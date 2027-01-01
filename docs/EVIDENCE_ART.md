@@ -142,7 +142,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | US A Shadow With No Owner | approved 2026-12-31 |
 | CS Frost That Won't Melt | approved 2026-12-31 |
 | BA Barricaded From Inside | approved 2026-12-31 |
-| LH A Doorway That Repeats | built with its scene, awaiting approval |
+| LH A Doorway That Repeats | approved 2027-01-01 |
 
 ## Palette
 
