@@ -547,7 +547,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   through it, and nobody stepped in it.
 - **Picture** (`clues/woundlessBlood.js`, 2027-01-01): a dark pool over most of the space, dried and cracked at its edge, and in it
   a clean space in the shape of a person, one arm flung out, the hand open. Fresh spots on the chest, the head and the palm.
-- **Wrong detail / beat:** every 2.9 s a drop gathers out of nothing 2.15 m up, over the chest, the head or the hand, and falls: as
+- **Wrong detail / beat:** every 2.9 s a drop gathers out of nothing 2 m up, over the chest, the head or the hand, and falls: as
   if they were up there yet, as they lay. No higher: under any ceiling, and too low to be dropped by something flying.
 - **Finding it** (`findNobody`, clip `Find_Nobody`, 7.5 s): the light goes up along whoever lay there to the head, and a drop comes down on
   the chest. They kneel and hold a hand over where a hand lay; the next drop lands on the back of it. They look at it, and up, and the

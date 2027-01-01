@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clamp01, step, mix, fbm, noise, lin, bakeRelief, reliefGeometry, reliefMaterial } from './relief.js';
 
 const W = 4.9, D = 3.9;      // metres; whoever finds it comes from +z, and the person lay across their way, their head at +x
-const SIZE = 1.16, MID = [0.12, 0.3], AIR = 2.15;
+const SIZE = 1.16, MID = [0.12, 0.3], AIR = 2;
 // (Painted a dot at a time, and there are 200,000 of them: nothing here is worked out where it can't show.)
 const len = (x, y) => Math.sqrt(x * x + y * y);
 const lerp3 = (a, b, t) => { const k = clamp01(t); return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; };

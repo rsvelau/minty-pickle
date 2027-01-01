@@ -557,9 +557,10 @@ function findNobody(kit) {
     // A cut, in on the two hands; then down on the far side, low over the blood, looking up at them, and at what they are looking at.
     const look = over(t, ev.look + 0.1, ev.air + 0.1), low = (a, b) => a + (b - a) * look;
     const held = over(t, ev.look - 0.3, ev.look + 0.2);
+    // (The camera can't look up: it stands as high as it has to.)
     const drop = Math.max(0, t - ev.next - show.gather), follow = over(drop, 0.06, fall(show.air) + 0.12);      // (and the camera goes down with the last of them)
-    show.close.at = [low(hand[1] - 0.1, chest[1] + 0.12), low(0.3 + 0.6 * held, 2.0 - 1.68 * follow), -low(hand[0] - 0.05 - 0.15 * held, hand[0] + 0.25)];
-    show.close.from = [low(hand[1] + 0.5, chest[1] + 1.05), low(1.3 - 0.1 * held, 0.95 + 0.25 * follow), -low(hand[0] + 0.6 + 0.5 * held, chest[0] + 2)];
+    show.close.at = [low(hand[1] - 0.1, chest[1] + 0.12), low(0.3 + 0.6 * held, 1.7 - 1.38 * follow), -low(hand[0] - 0.05 - 0.15 * held, hand[0] + 0.25)];
+    show.close.from = [low(hand[1] + 0.5, chest[1] + 1.05), low(1.3 - 0.1 * held, 1.5 - 0.2 * follow), -low(hand[0] + 0.6 + 0.5 * held, chest[0] + 2.2)];
     show.zoom = t < ev.kneel + 0.4 ? 0 : 1;
     kit.lit(0xe0d0b0, 0.004 * k);
   };
