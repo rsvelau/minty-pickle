@@ -170,7 +170,8 @@ const glows = (visual) => GLOWS.has(visual) || !!CLUES[visual]?.glow;
 const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff', ossuary: '#e8dcb0' };
 
 export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, doorShown = new Map(), wallShown = { h: 0 }, onClear = () => {} }) {
-  const root = new THREE.Group();
+  const root = new THREE.Group(), trails = new THREE.Group();      // (`trails`: a player's aid, not in a scene)
+  root.add(trails);
   root.name = 'discoveries';
   parent.add(root);
   const textures = {};
@@ -345,7 +346,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     items = items.filter((it) => {
       if (want.has(it.key)) return true;
       root.remove(it.group);
-      if (it.trail) root.remove(it.trail);
+      if (it.trail) trails.remove(it.trail);
       return false;
     });
     const have = new Set(items.map((it) => it.key));
@@ -394,7 +395,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       it.anim.prop.scale.setScalar(shared ? 0.55 : 0.8);
     }
     if (!it.group.parent) root.add(it.group);
-    if (it.trail && !it.trail.parent) root.add(it.trail);
+    if (it.trail && !it.trail.parent) trails.add(it.trail);
     it.group.traverse((o) => { if (o.userData.drape) drape(o, o.userData.drape === 'beyond' ? groundBeyond(it) : tileGround(it.cell)); });
   }
   // A clue as it is being found (src/play/findSights.js), for as long as its scene lasts. `show`: what its picture lets the
@@ -543,5 +544,5 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       holes.add(c.hole, mid.x, mid.y, mid.z, run.x / across, run.z / across, across, tall.length());
     }
   }
-  return { update, stage, prepare, get painting() { return clueKit.busy; }, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
+  return { showTrails: (on) => { trails.visible = on; }, update, stage, prepare, get painting() { return clueKit.busy; }, tick, setGrid, setVisible: (v) => { root.visible = v; if (!v) holes.clear(); } };
 }

@@ -2323,7 +2323,8 @@ body.online-game .offline-only { display: none !important; }
 body.combat-cam #playHud, body.combat-cam #gameClock, body.combat-cam #monsterTrack, body.combat-cam #moveModeBtn, body.combat-cam #feed,
 body.combat-cam #playTray, body.combat-cam #goBar, body.combat-cam #trayPill, body.combat-cam #intentBanner, body.combat-cam #askCard,
 body.combat-cam #cardPop, body.combat-cam .choice-btn, body.combat-cam #gameMenuBtn, body.combat-cam .dialog.sheet,
-body.combat-cam #playChoices, body.combat-cam .round-summary {
+body.combat-cam #playChoices, body.combat-cam .round-summary, body.combat-cam #mapBtn, body.combat-cam #mapPanel, body.film-cam #mapBtn,
+body.film-cam #mapPanel, body.combat-cam .bot-banner, body.combat-cam .bot-receipts {
   opacity: 0 !important;
   pointer-events: none !important;
 }

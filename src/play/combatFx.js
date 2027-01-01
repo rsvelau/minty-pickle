@@ -17,7 +17,7 @@ import * as THREE from 'three';
 export const DMG_COLOUR = { P: '#ff5a4a', M: '#5aa0ff', S: '#52d070' };
 const BLOCK = '#b9c6d3', GOLD = '#ffd24a', MONSTER = '#ff5a4a', DEAD = '#ff4040';
 
-export function createCombatFx(group) {
+export function createCombatFx(group, aids = group) {
   const blobs = [];   // { sp, anchor(), age, delay, life, rise }
   const lines = [];   // { obj, age }
   const moves = new Map();   // seat -> { kind: 'lunge' | 'flinch', dir: Vector3, age }
@@ -138,7 +138,7 @@ export function createCombatFx(group) {
     if (!r) {
       r = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 32).rotateX(-Math.PI / 2), haloMat);
       r.renderOrder = 6; r.raycast = () => {};
-      group.add(r); halos.set(seat, r);
+      aids.add(r); halos.set(seat, r);
     }
     r.visible = true;
     r.position.set(at.x, at.y + 0.02, at.z);

@@ -227,6 +227,14 @@ back to whoever drew the card (`back`) for one short reaction. What changed stay
   whoever found them back after.
 - **The bar** is filmed brighter (`BAR_LIGHT` in play.js): dark walnut and low lamps.
 
+## No player's aids in a scene
+A scene shows the town as somebody standing there would see it (designer, 2027-01-01): no coloured marks under the doors, rings,
+names, health, routes, trails, badges or buttons. Two switches do it, for every kind of scene (finds, Events, attacks, blows up
+close, cutscenes), and both let go the moment it ends or a choice is up:
+- `play.js`: anything drawn to help the player goes in the `aids` group, never in `group`. `cinematic()` hides it all.
+- `board.js`: the board's own aids (`doorMarks`, the markers' badges, the start space's box, the edge letters) go by `showAids(on)`, set each frame in `loop.js`.
+- The page's buttons and panels: the `body.combat-cam` and `body.cutscene-on` rules in `style.css`.
+
 ## Budgets
 `event-clips.glb` 450 KB (436 with the Mindsets and the Cursed Objects: nearly full, so from the Hazards on it's `event-clips-2.glb`, 450 KB (298), `make_event_anims_2.py`; packed with `--thin=0.25`), `event-props.glb` 150 KB (150: full), `cursed-props.glb`
 150 KB (57), `hazard-props.glb` 150 KB (105), `opportunity-props.glb` 150 KB (95), `truck.glb` 100 KB (31), `event-clips-4.glb` 450 KB (89) and `event-clips-5.glb` (227) and `-6.glb` (253), 450 KB each, `survivor-props.glb` 150 KB (70) and `survivor-stands.glb` 150 KB (112) for the survivors, 460 triangles a part, no new bones. A stand is

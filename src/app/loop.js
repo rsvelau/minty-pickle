@@ -9,7 +9,7 @@ import { positionPlaceBar } from '../editor/placing.js';
 import { $ } from './dom.js';
 import { play, positionChoices, syncPowerOut } from '../play/playView.js';
 import * as homeBoard from '../play/homeBoard.js';
-import { N, clocktowers, heights, landmarks, markers, props, targetHeights, tiles, visibleTop, water } from '../render/board.js';
+import { N, clocktowers, heights, landmarks, markers, props, showAids, targetHeights, tiles, visibleTop, water } from '../render/board.js';
 import { FOG, QUALITY_KEY, RES_STEPS, applyResolution, fitShadows, inShadowWindow, SKY, __clearShadowsDirty, resScale, setResScale, __set_camTween, applyQuality, markShadows, shadowsDirty, camTween, camera, cellToWorld, clampTarget, controls, setShoulderLens, hemi, lowForNow, moon, quality, qualityName, renderer, scene, wake, wakeUntil } from '../render/scene.js';
 import { HOUSE_D, HOUSE_W, atmos, cullForest, ghostHouse, houseWindow, openSea, porchLight, updateRain, updateTreeFade } from '../render/surroundings.js';
 import { hoverBox, tmpPos, writeTileMatrix } from '../render/tileLook.js';
@@ -169,6 +169,7 @@ export function init() {
     renderer.info.autoReset = false;
     renderer.info.reset();
     const query = frameLog.recording ? gpuBegin() : null;
+    showAids(!play?.cinematic?.() && !document.body.matches('.cutscene-on, .intro'));
     renderer.render(scene, camera);
     if (query) gpuEnd(query);
     if (frameLog.recording) {

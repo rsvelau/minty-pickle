@@ -1996,7 +1996,10 @@ export function createProps(group, { firGeo, firMat, onModel = () => {} }) {
     glow.startFill.opacity = 0.16 + 0.1 * Math.sin(t * 2.4);
   }
 
-  return { update, clear, keepClear, tick };
+  // The start space's painted box is for the player (the van's own lights are the town's): not in a scene (board.js showAids).
+  const showAids = (on) => { glow.startFrame.visible = glow.startFill.visible = on; };
+
+  return { update, clear, keepClear, tick, showAids };
 }
 
 // Which way the surrounding cells run: 'x' (east-west) or 'y' (north-south).

@@ -168,7 +168,12 @@ export function createPlay({
   const group = new THREE.Group(); // everything the demo shows
   // Damage blobs, lunges and tracers, Death's Door halos (combatFx.js). Only for show: a slip in
   // one of them is logged, never allowed to stop the game's own handling of an event.
-  const cfxRaw = createCombatFx(group);
+  // What the board draws to help the player, and nobody in the town could see: rings, names, health, routes, trails, the spaces in
+  // reach. Anything new of that kind goes in here, not in `group`: no scene shows it (cinematic(), below; docs/EVENT_SCENES.md).
+  const aids = new THREE.Group();
+  aids.name = 'aids';
+  group.add(aids);
+  const cfxRaw = createCombatFx(group, aids);
   const guard = (f) => (...args) => { try { return f(...args); } catch (err) { console.error(err); return undefined; } };
   const cfx = Object.fromEntries(Object.entries(cfxRaw).map(([k, f]) => [k, typeof f === 'function' ? guard(f) : f]));
   group.visible = false;
@@ -364,13 +369,13 @@ export function createPlay({
   const halo = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.14, 28).rotateX(-Math.PI / 2).translate(0, 0.012, 0), haloMat);
   halo.raycast = () => {};
   halo.renderOrder = 6;
-  group.add(halo);
-  for (const r of dangerRings) group.add(r);
+  aids.add(halo);
+  for (const r of dangerRings) aids.add(r);
 
   const figures = PLAYERS.map((p) => {
     const fig = makeFigure(p);
     const tag = makeTag(p);
-    group.add(fig, tag);
+    group.add(fig); aids.add(tag);
     return { fig, tag, badge: null, badgeKey: '', codeFig: fig, dressed: undefined };
   });
 
@@ -552,8 +557,8 @@ export function createPlay({
   function placeBadge(f, carry, tag, size, t, k) {
     const key = carry.map((c) => `${c.item}${c.lit === false ? '-out' : ''}`).join(',');
     if (key !== f.badgeKey) {
-      if (f.badge) { group.remove(f.badge); f.badge.material.map.dispose(); f.badge.material.dispose(); f.badge = null; }
-      if (key) { f.badge = makeBadge(carry); group.add(f.badge); }
+      if (f.badge) { aids.remove(f.badge); f.badge.material.map.dispose(); f.badge.material.dispose(); f.badge = null; }
+      if (key) { f.badge = makeBadge(carry); aids.add(f.badge); }
       f.badgeKey = key;
     }
     if (!f.badge) return;
@@ -579,7 +584,7 @@ export function createPlay({
     plate.raycast = arrow.raycast = () => {};
     g.add(plate, arrow);
     g.visible = false;
-    scene.add(g);
+    aids.add(g);
     return { g, arrow };
   });
   for (const mat of [optMat, arrowMat]) terrainify(mat, { bridge: true });
@@ -813,7 +818,7 @@ export function createPlay({
   // (their figure and name tag) standing in its place until the disguise falls.
   function dropDecoy(mv) {
     if (!mv.decoy) return;
-    group.remove(mv.decoy.fig, mv.decoy.tag);
+    group.remove(mv.decoy.fig); aids.remove(mv.decoy.tag);
     mv.decoy = null;
   }
   function tickDisguises(s) {
@@ -828,7 +833,7 @@ export function createPlay({
       if (!mv.decoy || mv.decoy.seat !== seat) {
         dropDecoy(mv);
         mv.decoy = { seat, fig: makeFigure(PLAYERS[seat]), tag: makeTag(PLAYERS[seat], s.players[seat].name) };
-        group.add(mv.decoy.fig, mv.decoy.tag);
+        group.add(mv.decoy.fig); aids.add(mv.decoy.tag);
       }
       mv.fig.visible = false;
       mv.decoy.fig.position.copy(mv.fig.position);
@@ -849,7 +854,7 @@ export function createPlay({
       // Gone (defeated): an animated model with a Death clip plays it out first, then goes.
       const ch = mv.fig.userData.character;
       if (ch?.has('Death') && !force) { ch.die(); fallen.push({ fig: mv.fig, ch, t: 0 }); } else group.remove(mv.fig);
-      if (mv.hp) group.remove(mv.hp.g);
+      if (mv.hp) aids.remove(mv.hp.g);
       for (const o of mv.props ?? []) group.remove(o);
       dropDecoy(mv);
       view.monsters.delete(id);
@@ -916,13 +921,13 @@ export function createPlay({
   const R0 = 0.33, R1 = 0.4;
   const arc = (from, len) => new THREE.RingGeometry(R0, R1, Math.max(3, Math.ceil(48 * len / (Math.PI * 2))), 1, from, len).rotateX(-Math.PI / 2);
   function healthRing(mv, mo) {
-    if (mo.hp === null || mo.hp === undefined || !mo.maxHp) { if (mv.hp) { group.remove(mv.hp.g); mv.hp = null; } return; }
+    if (mo.hp === null || mo.hp === undefined || !mo.maxHp) { if (mv.hp) { aids.remove(mv.hp.g); mv.hp = null; } return; }
     if (!mv.hp) {
       const g2 = new THREE.Group();
       const back = new THREE.Mesh(new THREE.RingGeometry(R0 - 0.015, R1 + 0.015, 48).rotateX(-Math.PI / 2), hpBackMat);
       g2.add(back);
       for (const o of [back]) { o.raycast = () => {}; o.renderOrder = 4; }
-      group.add(g2);
+      aids.add(g2);
       mv.hp = { g: g2, shown: null, left: null, lost: null, mat: hpLeftMat.clone() };
       terrainify(mv.hp.mat, { bridge: true });
     }
@@ -998,9 +1003,9 @@ export function createPlay({
   // --- swarms in flight (Adze): a cloud where each one is, drifting on --------------------------
   const swarmClouds = new Map();   // swarm id -> cloud
   // Flight lines, victim colours and badges (play/swarmGuide.js).
-  const swarmGuide = createSwarmGuide({ group, centreOf, board, getState: () => g(), close: () => !!view.shoulder });
+  const swarmGuide = createSwarmGuide({ group: aids, centreOf, board, getState: () => g(), close: () => !!view.shoulder });
   // The monster's declared route and where it strikes (play/monsterRoute.js; the "Monster's route" setting).
-  const monsterRoute = createMonsterRoute({ group, centreOf, board, getState: () => g(),
+  const monsterRoute = createMonsterRoute({ group: aids, centreOf, board, getState: () => g(),
     isShown: (id) => !!view.monsters.get(id)?.fig.visible, enabled: () => cfg.monsterRoute !== false, close: () => !!view.shoulder });
   if (typeof window !== 'undefined') window.addEventListener('watch-settings', () => monsterRoute.sync());
   const syncAt = new Map();        // where a re-coloured cloud picks up from
@@ -1117,7 +1122,7 @@ export function createPlay({
         goal = { x: a.x + 0.22 - 0.16 * k, y: a.y, z: a.z + 0.22 };
       } else { const p = centreOf(r.cell); goal = (['met', 'left'].includes(r.status) && view.found.get(r.id)) || { x: p.x + 0.2, y: p.y, z: p.z - 0.2 }; }
       const found = view.found.get(r.id), lying = ['met', 'left'].includes(r.status);
-      n.fig.userData.tag.visible = !scenes.cur;   // (up close their name would fill an Event's scene)
+      n.fig.userData.tag.visible = !cinematic();   // (up close their name would fill an Event's scene)
       n.fig.visible = ![scenes.cur, scenes.wait, ...scenes.more].some((c) => c?.sv === r.id);      // (the scene has its own of them)
       if (found && (lying || !n.fig.visible)) { goal = found; n.fig.position.set(found.x, found.y, found.z); n.fig.rotation.y = found.face; }
       // Walk there at an investigator's pace (a little quicker when far behind), not a snap: the board keeps
@@ -1156,7 +1161,7 @@ export function createPlay({
     const want = new Map();
     for (const p of s.safePoints ?? []) want.set(`car:${p.cell}`, { cell: p.cell, car: true, last: p === s.safePoints.at(-1) });
     for (const h of s.safeHouses ?? []) if (!h.fallen) want.set(`house:${h.anchor}`, { cell: h.anchor, h, last: h === s.safeHouses.at(-1) });
-    for (const [k, o] of view.safeMarks) if (!want.has(k)) { group.remove(o.root); o.drop?.(); view.safeMarks.delete(k); }
+    for (const [k, o] of view.safeMarks) if (!want.has(k)) { o.root.removeFromParent(); o.drop?.(); view.safeMarks.delete(k); }
     for (const [k, w] of want) {
       let o = view.safeMarks.get(k);
       if (!o) {
@@ -1172,7 +1177,7 @@ export function createPlay({
           if (o) { o.root.position.copy(d.at); o.root.rotation.y = d.face; }
           else { const p = centreOf(w.cell), ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 32).rotateX(-Math.PI / 2).translate(0, 0.016, 0), houseMat); ring.renderOrder = 6; ring.raycast = () => {}; ring.position.copy(p); o = { root: ring }; }   // (no door to hang them by)
         }
-        group.add(o.root);
+        (o.root.isMesh ? aids : group).add(o.root);      // (a plain ring, until there's a door to hang a sign on)
         view.safeMarks.set(k, o);
       }
       o.root.visible = !(w.last && bringing(w.car ? 'police-cruiser' : 'safe-house'));
@@ -1185,7 +1190,7 @@ export function createPlay({
     r.raycast = () => {};
     r.renderOrder = 6;
     r.visible = false;
-    group.add(r);
+    aids.add(r);
     return r;
   });
   function tickNpcs(t, s) {
@@ -1196,6 +1201,7 @@ export function createPlay({
       const n = view.npcs.get(v.id);
       if (!n) continue;
       n.fig.userData.tick(t);
+      if (n.fig.userData.tag) n.fig.userData.tag.visible = !cinematic();
       // A dead victim's target falls to the next living one.
       const aimed = v.alive && (targeted.has(v.target) || (living.length && [...targeted].some((tg) => !living.some((x) => x.target === tg)) && v === living[0]));
       if (aimed && k < victimRings.length) { victimRings[k].position.copy(n.fig.position); victimRings[k++].visible = true; }
@@ -1776,6 +1782,8 @@ export function createPlay({
     if (scenes.wait || scenes.cur?.answered || (scenes.cur && TOWN[scenes.cur.id])) scenes.more.push(w); else scenes.wait = w;
     return true;
   }
+  // Something is being shown as it would look to somebody there (a scene, a blow or a search up close): no player's aid is drawn.
+  const cinematic = () => (!!scenes.cur && (!scenes.cur.scene.held || !!scenes.cur.filmed)) || view.film?.kind === 'search' || !!shot.cur;
   const acting = () => !!scenes.wait || scenes.more.length > 0 || (!!scenes.cur && !scenes.cur.scene.held);
   const clipOf = (w, short) => (w.id === FIND ? findClip(w.sight, short) : w.id === ATTACK ? attackClips(w.sight, w.out, short)[0] : w.board ? BOARDING.clips[short ? 'short' : 'full'] : w.id === CURSE.id ? CURSE.clip : OFFERS[w.id] ? offerClip(w.id, 'find', short, w.sight) : TOWN[w.id] ? townClip(w.id, w.out, short) : clipFor(w.id, w.sight, short));
   // What came of it, under the scene: once.
@@ -2385,7 +2393,7 @@ export function createPlay({
     o.renderOrder = 3;
     o.raycast = () => {};
     o.visible = false;
-    group.add(o);
+    aids.add(o);
     return o;
   });
   function tickLightRings(t, s) {
@@ -2602,7 +2610,7 @@ export function createPlay({
       .map((h) => [`${h.cell}:${h.id}`, h]));
     for (const [k, h] of hazardThings) if (!want.has(k) || want.get(k).seat !== h.seat) { group.remove(h.root); h.drop(); hazardThings.delete(k); }
     for (const [k, h] of want) if (h.by === 'found' && HAZARDS[h.id] && !hazardThings.has(k) && inBoard(h.cell)) placeHazard(k, h);
-    for (const [k, mesh] of hazardTokens) if (hazardThings.has(k) || !want.has(k)) { group.remove(mesh); hazardTokens.delete(k); }
+    for (const [k, mesh] of hazardTokens) if (hazardThings.has(k) || !want.has(k)) { aids.remove(mesh); hazardTokens.delete(k); }
     for (const [k, h] of want) {
       if (hazardTokens.has(k) || hazardThings.has(k) || !inBoard(h.cell)) continue;
       const mat = new THREE.MeshBasicMaterial({ map: hazardTexture(h.id, h.by === 'player'), transparent: true, depthWrite: false });
@@ -2611,7 +2619,7 @@ export function createPlay({
       const at = centreOf(h.cell);
       mesh.position.set(at.x + 0.22, at.y + 0.02, at.z + 0.22);
       mesh.renderOrder = 3;
-      group.add(mesh);
+      aids.add(mesh);
       hazardTokens.set(k, mesh);
     }
   }
@@ -2659,7 +2667,7 @@ export function createPlay({
       glow.raycast = () => {};
       const at = centreOf(d.cell);
       obj.position.set(at.x - 0.2, at.y + 0.01, at.z - 0.2);
-      obj.userData.glow = glowMat;
+      obj.userData.glow = glowMat; obj.userData.ring = glow;
       group.add(obj);
       droppedTokens.set(k, obj);
     }
@@ -2797,14 +2805,14 @@ export function createPlay({
   let pickMesh = null;
   function showPick(cells) {
     if (cells && scenes.cur?.scene.held && scenes.cur.filmed) { scenes.cur.filmed = false; if (view.film) endFilm(); }     // (a mirror's twin: the map, please)
-    if (pickMesh) { group.remove(pickMesh); pickMesh.dispose(); pickMesh = null; }
+    if (pickMesh) { aids.remove(pickMesh); pickMesh.dispose(); pickMesh = null; }
     if (!cells?.length) return;
     pickMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.86, 0.86).rotateX(-Math.PI / 2), pickMat, cells.length);
     const m4 = new THREE.Matrix4();
     cells.forEach((cell, n) => { const at = centreOf(cell); m4.makeTranslation(at.x, at.y + 0.03, at.z); pickMesh.setMatrixAt(n, m4); });
     pickMesh.renderOrder = 4;
     pickMesh.raycast = () => {};
-    group.add(pickMesh);
+    aids.add(pickMesh);
   }
 
   // Tap to go (play/tapMove.js): every space in reach, a cold pool of light, dimmer the farther it is.
@@ -2830,7 +2838,7 @@ export function createPlay({
     const was = reachWas?.from === from ? reachWas.cells : null;
     reachWas = sig ? { from, cells: new Map(cells) } : null;
     reachAnim = null;
-    if (reachMesh) { group.remove(reachMesh); reachMesh.dispose(); reachMesh = null; }
+    if (reachMesh) { aids.remove(reachMesh); reachMesh.dispose(); reachMesh = null; }
     if (!sig) return;
     const now = new Set(cells.map(([i]) => i));
     const lost = was ? [...was].filter(([i]) => !now.has(i)) : [];
@@ -2855,7 +2863,7 @@ export function createPlay({
     }
     reachMesh.renderOrder = 4;
     reachMesh.raycast = () => {};
-    group.add(reachMesh);
+    aids.add(reachMesh);
   }
 
   function tickReach() {
@@ -2899,7 +2907,7 @@ export function createPlay({
     const beam = new THREE.CanvasTexture(c);
     add(shaft, beam, 0.42, true); add(core, beam, 0.4, true); add(shaft, beam, 0.14, false);
     beacon.ring = add(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2).translate(0, 0.05, 0), new THREE.CanvasTexture(c2), 1, true);
-    group.add(g3);
+    aids.add(g3);
     return g3;
   }
   function showBeacon(cell) { beacon.want = Number.isInteger(cell) ? cell : -1; if (beacon.want < 0) { beacon.cell = -1; if (beacon.g) beacon.g.visible = false; } }
@@ -2922,7 +2930,7 @@ export function createPlay({
   // its colour and gently pulsing, until its pawn gets there.
   const botTarget = { obj: null, cell: -1, seat: -1 };
   function showBotTarget(cell, colour = '#ffffff', seat = -1) {
-    if (botTarget.obj) { group.remove(botTarget.obj); botTarget.obj = null; }
+    if (botTarget.obj) { aids.remove(botTarget.obj); botTarget.obj = null; }
     botTarget.cell = cell ?? -1;
     botTarget.seat = seat;
     if (cell === null || cell === undefined || !inBoard(cell)) return;
@@ -2932,7 +2940,7 @@ export function createPlay({
     for (const mh of [fill, ring]) { mh.renderOrder = 5; mh.raycast = () => {}; obj.add(mh); }
     const at = centreOf(cell);
     obj.position.set(at.x, at.y + 0.035, at.z);
-    group.add(obj);
+    aids.add(obj);
     botTarget.obj = obj;
   }
   // A bot's trail (play/botWatch.js): dots along the way it just walked, in its
@@ -2955,14 +2963,14 @@ export function createPlay({
     pts.forEach((p, n) => { m4.makeScale(k, 1, k).setPosition(p.x, p.y + 0.03, p.z); obj.setMatrixAt(n, m4); });
     obj.renderOrder = 5;
     obj.raycast = () => {};
-    group.add(obj);
+    aids.add(obj);
     trails.push({ obj, age: 0, life });
   }
   function tickTrails(dt) {
     for (const tr of [...trails]) {
       tr.age += dt;
       tr.obj.material.opacity = 0.85 * Math.max(0, 1 - tr.age / tr.life);
-      if (tr.age >= tr.life) { group.remove(tr.obj); tr.obj.material.dispose(); trails.splice(trails.indexOf(tr), 1); }
+      if (tr.age >= tr.life) { aids.remove(tr.obj); tr.obj.material.dispose(); trails.splice(trails.indexOf(tr), 1); }
     }
   }
   function tickBotTarget(t) {
@@ -3193,13 +3201,13 @@ export function createPlay({
           view.shownKeys = e.type === 'loaded' ? state.keys ?? 0 : 0;
           view.rollT = ROLL_TIME;
           view.pan = true;
-          for (const [, mv] of view.monsters) { group.remove(mv.fig); if (mv.hp) group.remove(mv.hp.g); }
+          for (const [, mv] of view.monsters) { group.remove(mv.fig); if (mv.hp) aids.remove(mv.hp.g); }
           for (const f of fallen.splice(0)) group.remove(f.fig);
           view.monsters.clear();
           view.shownFinds = state.mystery?.found.length ?? 0;
           syncNpcs(true);
           for (const [, n] of view.rescues) { group.remove(n.fig); n.ch?.dispose(); }
-          for (const [, m] of view.safeMarks) group.remove(m);
+          for (const [, m] of view.safeMarks) m.root.removeFromParent();
           view.safeMarks.clear();
           view.rescues.clear(); view.found.clear();
           swarmGuide.reset();   // a new or loaded game: its swarms aren't new arrivals
@@ -3853,7 +3861,7 @@ export function createPlay({
     last = now;
     if (!group.visible) { townMood.clear(); return; }
     syncMood(); townMood.tick(dt);
-    if (reachMesh) reachMesh.visible = !scenes.cur;            // (it would lie over their shoes)
+    { const on = !cinematic(); aids.visible = on; discoveries.showTrails(on); for (const o of droppedTokens.values()) o.userData.ring.visible = on; }
     tickBeacon(t);
     tickReach();
     const s = g();
@@ -4452,7 +4460,7 @@ export function createPlay({
     closeUp,   // the combat close-up, for checking it
     stage,
     state, session, board, roll, reset, setStartMode, startTutorial, saveState, loadState, goOnline, remoteUpdate, useEquipment, answerInvestigate, choose, chooseByKey, tick, setActive,
-    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, eventScene, findScene, reviewAttack, driveReview, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
+    hazardAt, boardChanged, setPlayers, toggleSlot, confirmMove, endTurn, unusedCount, slotTotal, slotWhy, slotCalc, rollWhite, busy, holdCamera, focusOn, visitMonster, mapFigures, showBotTarget, showTrail, traveling, showing, acting, cinematic, eventScene, findScene, reviewAttack, driveReview, skipScene, sceneNow: () => (scenes.cur ? { stage: scenes.cur.scene.stage, t: scenes.cur.scene.t, sight: scenes.cur.sight.id, short: scenes.cur.short } : null), filming: () => !!view.film, planning: () => view.film?.kind === 'plan', filmed: () => cuts(), filmPlan, filmArrive, filmHold, mayCut, skipShow, overhead, overheadAll, topOn, topWanted: () => !!g() && topWanted(), revealCard, nameMonster, craft, sacrifice, setDie, luck, react, strike, scout,
     clockMinutes: () => (g() ? rulesClockMinutes(g()) : rulesStartMinutesFor(cfg)),
     startMinutes: () => (g() ? rulesStartMinutes(g()) : rulesStartMinutesFor(cfg)),
     midnight: () => (g() ? isMidnight(g()) : false),

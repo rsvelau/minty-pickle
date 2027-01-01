@@ -78,7 +78,18 @@ export let N = 0;
 export let clocktowers;
 export let landmarks;
 export let tiles, pools, glowAttr, slab, ground, decks, deckGlow, rails;
-export let walls, doorLeaves, frames, glassDark, glassLit, foundations;
+// What the board itself draws to help the player (the coloured marks under the doors, the markers' badges, the start space's box, the letters and numbers along
+// its edges): none of it is in the town, so no scene shows it (designer, 2027-01-01). play.js hides its own the same way (`aids`).
+let aidsOn = true;
+export function showAids(on) {
+  doorMarks.visible = on;
+  props.showAids(on);
+  if (on === aidsOn) return;
+  aidsOn = on;
+  markers.setVisible(on && ui.showMarkers && !ui.hideMarkers);
+  labelGroup.visible = on && !ui.hideMarkers && ui.labels;
+}
+export let walls, doorLeaves, frames, doorMarks, glassDark, glassLit, foundations;
 // Each door's leaf as drawn (edge key → { swing, leafH }, null where no leaf hangs: boarded, breached), the wall
 // height, and the floor an edge's pieces stand on (cells, final: walls are placed on the CPU, not by the terrain
 // shader): what a clue dressing a real door or wall follows (render/discoveries.js).
@@ -241,11 +252,12 @@ export function buildBoard() {
   walls = new THREE.InstancedMesh(wallGeo, wallMat, wallN);
   doorLeaves = new THREE.InstancedMesh(unitBoxGeo, doorMat, maxEdges * 2);
   frames = new THREE.InstancedMesh(unitBoxGeo, frameMat, maxEdges * 9);
+  doorMarks = new THREE.InstancedMesh(unitBoxGeo, frameMat, maxEdges * 4);      // (on their own: a scene hides them, showAids)
   foundations = new THREE.InstancedMesh(unitBoxGeo, foundationMat, maxEdges);
   glassDark = new THREE.InstancedMesh(unitBoxGeo, glassDarkMat, maxEdges);
   glassLit = new THREE.InstancedMesh(unitBoxGeo, glassLitMat, maxEdges);
   glassDark.renderOrder = glassLit.renderOrder = 3;
-  for (const mesh of [walls, doorLeaves, frames, glassDark, glassLit, foundations]) {
+  for (const mesh of [walls, doorLeaves, frames, doorMarks, glassDark, glassLit, foundations]) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.raycast = () => {};
@@ -376,7 +388,7 @@ export function refreshMarkers() {
     list.push({ type: c.marker, x: p.x, y: Math.max(visibleTop(i), WATER_Y) + terrainHeight(p.x, p.z, { bridge: c.bridge }), z: p.z, dim: !c.walkable, faded: markerUsed(i), key: i });
   });
   markers.update(list);
-  markers.setVisible(ui.showMarkers && !ui.hideMarkers);   // hidden on the title and during the game-start camera move
+  markers.setVisible(ui.showMarkers && !ui.hideMarkers && aidsOn);   // hidden on the title and during the game-start camera move
   refreshKeyHighlight();
 }
 export function refreshKeyHighlight() {
@@ -497,7 +509,7 @@ export function refreshPropsAndWalls() {
     wa.aWallTex.array[nw] = faceNeg.tex;
     wa.aPosTex.array[nw++] = facePos.tex;
   };
-  let nf = 0, ngd = 0, ngl = 0;
+  let nf = 0, nm = 0, ngd = 0, ngl = 0;
   // A box along the edge into any instanced mesh (`colour` for frames).
   const strip = (mesh, n, cx, cz, along, len, y0, y1, thick, vertical, colour) => {
     const px = vertical ? cx : cx + along;
@@ -734,6 +746,13 @@ export function refreshPropsAndWalls() {
       frames.setMatrixAt(nf, tmpMatrix);
       frames.setColorAt(nf++, tmpColor.set(colour));
     };
+    // The marks that tell the player which door is which: on the floor, in colour. Nobody in the town sees them.
+    const aid = (px, py, pz, sx, sy, sz, rot, colour) => {
+      if (nm >= doorMarks.instanceMatrix.count) return;
+      tmpMatrix.compose(tmpPos.set(px, py + EY, pz), tmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rot), tmpScale.set(sx, sy, sz));
+      doorMarks.setMatrixAt(nm, tmpMatrix);
+      doorMarks.setColorAt(nm++, tmpColor.set(colour));
+    };
     const edgeRot = vertical ? Math.PI / 2 : 0; // a box's x axis along the edge
     // A part of the leaf, `u` along it from the hinge, standing from `v0`.
     const onLeaf = (u, v0, w, h, depth, colour) => mark(pose.hx + pose.dx * u, FLOOR_H + v0, pose.hz + pose.dz * u, w, h, depth, pose.angle, colour);
@@ -770,19 +789,19 @@ export function refreshPropsAndWalls() {
       const nx = vertical ? sign : 0, nz = vertical ? 0 : sign;
       const phi = Math.atan2(-nz, nx);
       const len = 0.26;
-      for (const s of [-1, 1]) mark(cx + nx * s * len / 4, sideFloor[(s * sign) > 0 ? 1 : 0], cz + nz * s * len / 4, len / 2, 0.007, 0.036, phi, DOOR_OPEN_MARK);
+      for (const s of [-1, 1]) aid(cx + nx * s * len / 4, sideFloor[(s * sign) > 0 ? 1 : 0], cz + nz * s * len / 4, len / 2, 0.007, 0.036, phi, DOOR_OPEN_MARK);
       const tipX = cx + nx * len / 2, tipZ = cz + nz * len / 2;
       for (const off of [0.75 * Math.PI, -0.75 * Math.PI]) {
         const a2 = phi + off;
         const arm = 0.1;
-        mark(tipX + Math.cos(a2) * arm / 2, sideFloor[sign > 0 ? 1 : 0], tipZ - Math.sin(a2) * arm / 2, arm, 0.007, 0.036, a2, DOOR_OPEN_MARK);
+        aid(tipX + Math.cos(a2) * arm / 2, sideFloor[sign > 0 ? 1 : 0], tipZ - Math.sin(a2) * arm / 2, arm, 0.007, 0.036, a2, DOOR_OPEN_MARK);
       }
     } else {
       // The mark under the door: a short bar across the doorway, under the leaf, one half on each side's floor.
       const colour = type === 'lockedDoor' ? DOOR_LOCKED_MARK : DOOR_OPEN_MARK;
       for (const s of [0, 1]) {
         const off = (s ? 1 : -1) * 0.0325;
-        mark(cx + (vertical ? off : 0), sideFloor[s], cz + (vertical ? 0 : off), DOOR_W * 0.8, 0.004, 0.065, edgeRot, colour);
+        aid(cx + (vertical ? off : 0), sideFloor[s], cz + (vertical ? 0 : off), DOOR_W * 0.8, 0.004, 0.065, edgeRot, colour);
       }
     }
     // Only a shut door shows it (an open or ajar one is never bashed).
@@ -830,9 +849,10 @@ export function refreshPropsAndWalls() {
   for (const k of ['aWallTex', 'aPosTex', 'aNegColor', 'aPosColor', 'aEndColor', 'aEnd']) wa[k].needsUpdate = true;
   doorLeaves.count = nd;
   frames.count = nf;
+  doorMarks.count = nm;
   glassDark.count = ngd;
   glassLit.count = ngl;
-  for (const mesh of [walls, doorLeaves, frames, glassDark, glassLit]) {
+  for (const mesh of [walls, doorLeaves, frames, doorMarks, glassDark, glassLit]) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
