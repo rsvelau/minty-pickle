@@ -614,6 +614,42 @@ function findSky(kit) {
   };
 }
 
+// Bones Picked Clean: they reach across the pile, and their arm lies down in the one space left in its top course; and it fits. Nothing moves
+// but the steam. They see it; and have their arm out of there.
+function findBones(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.5), beam = new THREE.Vector3(), to = new THREE.Vector3(), wrist = new THREE.Vector3();
+  const on = ([a, r, y = 0.05], v) => v.set(stop.x - r, y, a + stop.z), [ga, gr, gy] = show.gap, aside = new THREE.Vector3();
+  let beat = null, dx = 0, dz = 0;
+  Object.assign(show, { beat: 0, zoom: 0, steam: 0.9 });
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.6 * over(t, ev.go, ev.go + 0.8);
+    come(kit, t, back);
+    if (kit.leading) { torch(null, 0, 0); show.light(0, 0, 0, 0); return; }
+    // (No two are built alike: each stands where it is their wrist that comes to the far end of it.)
+    kit.where('R', wrist);
+    if (t > ev.kneel && t < ev.snatch) { const k = Math.min(1, dt * 6), near = (v, by) => v + (Math.max(-0.25, Math.min(0.25, by)) - v) * k; dx = near(dx, stop.x - gr - wrist.x); dz = near(dz, ga + 0.07 + stop.z - wrist.z); }
+    kit.place(dz - back, 0, 0, true, dx);
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.3 }); });
+    kit.once('rest', () => { kit.sound('bone-tick', { gain: 0.7 }); });
+    kit.once('look', () => { beat?.stop(0.3); beat = kit.sustain('heartbeat', { gain: 0.6 }); });
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.8 }); kit.sound('bone-tick', { gain: 1, rate: 0.9 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+    show.steam = 0.9 - 0.5 * over(t, ev.over, ev.rest) + 0.3 * over(t, ev.rise, ev.go);
+    // The light: along the foot of it, up to the top, to the space; and when they are up, out into the dark, one side and the other.
+    const k = over(t, ev.see, ev.see + 0.35), away = over(t, ev.rise, ev.go);
+    on(show.ends[0], beam).lerp(on(show.ends[1], to), over(t, ev.see + 0.1, ev.up)).lerp(on([ga + 0.05, gr, gy + 0.03], to), over(t, ev.up, ev.over));
+    aside.set(1.9, 0.5, ga + stop.z + 0.9).lerp(to.set(-2.1, 0.5, ga + stop.z + 0.7), over(t, ev.round - 0.15, ev.round + 0.35));
+    beam.lerp(aside, away);
+    torch(beam, 0, k, 1 - 0.6 * show.zoom);
+    show.light(beam.z - stop.z, stop.x - beam.x, beam.y, 1.5 * k * (1 - 0.7 * away));
+    // In over their shoulder, and down on it from above, so that the arm is one more in the row.
+    const down = over(t, ev.rest, ev.other);
+    Object.assign(show.close, { at: [gr - 0.1, gy + 0.06, -ga + 0.1 - 0.06 * down], from: [gr - 1.45 + 0.6 * down, gy + 0.92 + 0.48 * down, -ga - 0.06 + 0.02 * down] });      // (no nearer: what is within 0.56 m of the camera is cut away)
+    show.zoom = over(t, ev.over - 0.25, ev.over + 0.4) * (1 - over(t, ev.rise + 0.1, ev.go + 0.1));
+  };
+}
+
 // Long Wet Hair: they take hold of it to clear the knob, and it comes out of the lock, and comes (wetHair.js); it is drawn tight, and
 // their hand with it, and the knob goes round. They let go; it runs back in, as far as it was.
 function findHair(kit) {
@@ -870,4 +906,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

@@ -161,6 +161,7 @@ def('flies-on', 'sfx', (t, o) => { for (const f of [131, 142, 156]) tone(t, o, {
 def('flies-rise', 'sfx', (t, o) => { for (const f of [178, 191, 214, 366]) tone(t, o, { f, type: 'sawtooth', a: 0.05, hold: 1.1, d: 1.8, peak: 0.04 }); });
 def('soil-press', 'sfx', (t, o) => { hiss(t, o, { f: 900, f2: 400, q: 1, a: 0.01, d: 0.2, peak: 0.4 }); });
 def('blood-drip', 'sfx', (t, o) => { hiss(t, o, { f: 1800, q: 2, a: 0.001, d: 0.03, peak: 0.25 }); tone(t + 0.012, o, { f: 420, f2: 900, type: 'sine', a: 0.004, d: 0.07, peak: 0.4 }); });
+def('bone-tick', 'sfx', (t, o) => { for (const [k, p] of [[0, 0.3], [0.08, 0.15], [0.2, 0.08]]) tone(t + k, o, { f: rnd(900, 1200), f2: 700, type: 'triangle', a: 0.001, d: 0.05, peak: p }); });
 def('rag-curl', 'sfx', (t, o) => { for (const k of [0, 0.25, 0.42, 0.54, 0.62]) hiss(t + k, o, { f: rnd(600, 1400), q: 3, a: 0.01, d: 0.07, peak: 0.2 }); });
 def('roof-groan', 'sfx', (t, o) => { tone(t, o, { f: 62, f2: 54, type: 'sawtooth', a: 0.4, d: 1.3, peak: 0.12 }); hiss(t + 0.2, o, { f: 500, q: 0.8, a: 0.6, d: 1.2, peak: 0.08 }); });
 def('roots-creep', 'sfx', (t, o) => { for (const k of [0.1, 0.35, 0.6, 0.9]) hiss(t + k, o, { f: rnd(300, 900), q: 3, a: 0.04, d: 0.16, peak: 0.2 }); });

@@ -442,6 +442,11 @@ def _():                             # a broken beam easing, overhead; a crumb o
     m.put(bp(noise(d), 180, 900) * curve(d, (0, 0), (.8, 1), (1.5, .6), (d, 0)), 0, .25)
     for t in (.3, .62, .8, 1.25): m.put(wood(r(140, 240), .16, .02, .003), t, r(.25, .5))
     return room(m.put(grains(1.0, 22, lambda: grit(1500, 6000), lambda t: np.exp(-t / .5)), 1.1, .5, .2).b, .9, .2)
+@sound('bone-tick', -24, 2, .03)
+def _():                             # one dry bone settling against the next, and the next: small, hollow, and then quiet
+    m = Mix(.8)
+    for t, g in ((0, 1), (r(.07, .1), .5), (r(.17, .22), .28), (r(.3, .36), .14)): m.put(wood(r(880, 1250), .09, .014, .0006), t, g).put(wood(r(2100, 2700), .05, .007, .0004), t, g * .4).put(grit(1800, 5200), t, g * .2)
+    return body(m.mono, t60=.25, wet=.1)
 @sound('light-on', -24, 1, .03)
 def _():                             # the switch of a heavy flashlight
     return body(Mix(.3).put(wood(1500, .03, .01, .001), 0, .8).put(wood(2300, .025, .01, .001), .045, .5).mono, t60=.1, wet=.05)

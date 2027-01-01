@@ -48,6 +48,7 @@ import { childShoe } from './clues/childShoe.js';
 import { wetHair } from './clues/wetHair.js';
 import { woundlessBlood } from './clues/woundlessBlood.js';
 import { skyTorn } from './clues/skyTorn.js';
+import { pickedBones } from './clues/pickedBones.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -283,34 +284,7 @@ export const CLUES = {
 
   skyTorn,            // SY Torn Open From Above (clues/skyTorn.js)
 
-  // BN Bones Picked Clean: stacked by size, like firewood. Beat: the top bone rolls, and
-  // settles back where it was.
-  pickedBones: {
-    paint(g, r) {
-      soft(g, 128, 128, 80, 'rgba(20,16,10,A)', 0.35);
-      specks(g, r, 30, 'rgba(230,220,195,0.55)', 60, 60, 136, 136, 1.2);
-    },
-    prop(k, P) {
-      const ivory = k.lit('#e4dcc4');
-      const bone = (par, len, r, x, y, z, ry = 0) => {
-        const g = k.group(par, x, y, z, ry);
-        k.cyl(g, ivory, r, r, len, 0, -len / 2, 0, 0, 0, 0, 7).rotation.z = Math.PI / 2;
-        g.children[0].position.set(-len / 2, 0, 0); g.children[0].geometry.translate(0, -len / 2, 0); g.children[0].position.set(0, 0, 0);
-        for (const s of [-1, 1]) { k.ball(g, ivory, r * 1.9, s * len / 2, 0, -r * 0.6, 0); k.ball(g, ivory, r * 1.9, s * len / 2, 0, r * 0.6, 0); }
-        return g;
-      };
-      const rows = [[1.3, 0.06, 4], [1.0, 0.05, 3], [0.75, 0.045, 3], [0.5, 0.035, 2]];
-      let top = null, y = GROUND + 0.07;
-      rows.forEach(([len, r, n], j) => {
-        for (let i = 0; i < n; i++) {
-          const off = (i - (n - 1) / 2) * r * 5;
-          top = bone(P, len, r, j % 2 ? off : 0, y, j % 2 ? 0 : off, j % 2 ? Math.PI / 2 : 0);   // each course crosswise
-        }
-        y += r * 3.4;
-      });
-      return (t) => { const s = t % 6; top.rotation.x = s < 1.2 ? Math.sin(s * Math.PI / 1.2) * 0.9 : 0; };
-    },
-  },
+  pickedBones,
 
   // BU A Burn That Didn't Spread: a scorch in the floorboards, or the dry grass, and nothing around it singed. A
   // plain scorch, no print in it (a paw would name the Hellhounds; designer, 2026-12-29). Two stagings: boards indoors, a ring of dry grass outdoors. Beat: thin smoke, and embers that breathe.

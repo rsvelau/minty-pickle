@@ -122,5 +122,6 @@
   "light-on": {"files": ["sounds/made/light-on-1.mp3"], "gain": 0.88, "vary": 0.03},
   "blood-drip": {"files": ["sounds/made/blood-drip-1.mp3", "sounds/made/blood-drip-2.mp3"], "gain": 0.43, "vary": 0.04},
   "rag-curl": {"files": ["sounds/made/rag-curl-1.mp3", "sounds/made/rag-curl-2.mp3"], "gain": 0.36, "vary": 0.03},
-  "roof-groan": {"files": ["sounds/made/roof-groan-1.mp3"], "gain": 0.49, "vary": 0.03}
+  "roof-groan": {"files": ["sounds/made/roof-groan-1.mp3"], "gain": 0.49, "vary": 0.03},
+  "bone-tick": {"files": ["sounds/made/bone-tick-1.mp3", "sounds/made/bone-tick-2.mp3"], "gain": 0.55, "vary": 0.03}
 }

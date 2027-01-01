@@ -308,6 +308,18 @@ def find_sky():
             (4.75, _shock(P(H(P(body(-5, 0, (-24, 0), loc=(0, 0.06, -0.05)), legs("R", 26, 24)), R=HELD, L=SKY()), {}), 1.0)), (5.1, b(-5, (-20, 0), HELD, k=0.9, L=SKY())), (6.0, b(-3, (-17, 3), CHEST, k=0.7, L=SKY()))]
 
 
+def find_bones():
+    """The light along it, and up it. Down on a knee; their arm out over the top of it, slowly, and down to rest in the space there. They stop. They look along it: to one side of their arm, and the other. They have it back, and hold it to them, and are up, and off, the light everywhere."""
+    k = lambda lean, look, R, dz=0.0, sh=0.0, y=0.34: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz, y)), sh)
+    OVER = lambda y, z: ((-0.16, y, z), (1, 0.05, 0), (0, 1, -0.04), (-0.6, -0.7, 0.1))
+    drawn = ((-0.04, 0.2, 0.96), *CHEST[1:])
+    up = P(H(P(body(-4, 0, (2, 0), loc=(0, 0.06, -0.13)), legs("R", 32, 36)), R=CHEST, L=LIT(0, -0.1)), {})
+    b = lambda look, dx=0.0, z=-0.05, sh=0.9, step="L": _shock(H(P(body(-5, 0, look, loc=(0, 0, z)), legs(step, 24, 22, 5)), L=LIT(dx, -0.06), R=CHEST), sh)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.35, stand(6, (20, 20), z=-0.03, L=LIT(0.06, -0.14))), (0.75, stand(8, (18, -12), z=-0.03, L=LIT(-0.04, -0.14))), (1.25, k(12, (14, -2), OVER(0.3, 0.86), 0.16)), (1.75, k(42, (-4, -4), OVER(0.58, 0.72), 0.2)),
+            (2.15, k(54, (-12, -4), OVER(0.62, 0.56), 0.2)), (2.6, k(54, (-11, -4), OVER(0.62, 0.55), 0.2, 0.2)), (2.9, k(53, (-6, 7), OVER(0.62, 0.55), 0.2, 0.3)), (3.3, k(53, (-6, 7), OVER(0.62, 0.55), 0.2, 0.4)), (3.55, k(53, (-6, -14), OVER(0.62, 0.55), 0.2, 0.5)), (3.85, k(53, (-6, -13), OVER(0.62, 0.55), 0.2, 0.7)),
+            (4.05, k(6, (12, -2), drawn, 0.16, 1.3)), (4.4, _shock(up, 1.1)), (4.75, b((4, 24), 0.1, step="R")), (5.05, b((2, 20), 0.08)), (5.35, b((3, -22), -0.1, step="R")), (6.0, b((3, -18), -0.08, sh=0.7))]
+
+
 def find_mirrors():
     """The light along the backs of them. They take the oval one by its edge and turn it round; look into it; and let go. It goes back by itself."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.02, -0.06, 0.32): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -342,6 +354,7 @@ CLIPS = {
     "Find_Shoe": (5.8, {"see": 0.2, "kneel": 1.0, "touch": 1.55, "raise": 2.05, "others": 2.45, "back": 3.5, "up": 3.85, "again": 4.25, "bare": 5.3, "short": 3.4}, find_shoe),
     "Find_Nobody": (6.0, {"see": 0.15, "one": 0.35, "head": 1.0, "kneel": 1.35, "over": 2.3, "hit": 2.4, "look": 3.05, "up": 3.45, "air": 4.0, "next": 3.72, "go": 5.0, "short": 3.5}, find_nobody),
     "Find_Sky": (6.0, {"see": 0.15, "touch": 1.15, "curl": 1.5, "snatch": 2.08, "up": 2.75, "over": 3.5, "go": 4.6, "short": 3.5}, find_sky),
+    "Find_Bones": (6.0, {"see": 0.15, "up": 0.7, "kneel": 1.0, "over": 1.5, "rest": 2.15, "stop": 2.35, "look": 2.8, "other": 3.45, "snatch": 3.9, "rise": 4.1, "go": 4.5, "round": 5.1, "short": 3.5}, find_bones),
     "Find_Mirrors": (5.7, {"see": 0.2, "touch": 1.0, "turn": 1.25, "faced": 2.2, "lit": 2.6, "off": 3.65, "back": 3.8, "shut": 4.85, "short": 3.35}, find_mirrors),
     "Find_Clocks": (5.9, {"look": 0.35, "touch": 1.15, "try": 1.75, "watch": 2.75, "ear": 3.65, "strike": 4.2, "round": 4.95, "short": 3.1}, find_clocks),
 }

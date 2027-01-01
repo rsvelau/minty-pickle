@@ -84,9 +84,9 @@ test('Eyes in the Dark: the window goes black, they watch, they go, and it is an
 });
 
 test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the hollow body, the mirrors, the coffin, the flies, the braided sheets, the shadow, the frost, the barricade, the repeating door, the roots, the child\'s shoe, the hair and the blood: what the clue does is done while they look, and it stays there', async () => {
-  const at = { skyTorn: [{ sub: 'hardwood' }], woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
-  const ends = { skyTorn: 3, woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
-  for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB, ...FINDS.SY]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
+  const at = { pickedBones: [{ sub: 'hardwood' }, { sub: 'street' }], skyTorn: [{ sub: 'hardwood' }], woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
+  const ends = { pickedBones: 3, skyTorn: 3, woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
+  for (const sight of [...FINDS.PA, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB, ...FINDS.SY, ...FINDS.BN]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
     assert.equal(!!CLUES[sight.visual].passing, sight.id === 'repeat');      // (it was never there)
     const { chars, ch } = await someone(), group = new THREE.Group(), name = `${sight.id} ${short}`;
     const clue = buildClue(createClueKit(), sight.visual, { ...ctx, indoor: sight.area === 'indoor' }), { show } = clue.ctx;
@@ -109,6 +109,22 @@ test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the h
     assert.ok(was >= ends[sight.visual] - 0.05, `${name}: ${was}`);
     assert.equal(ch.body.position.length() + Math.abs(ch.body.rotation.y), 0, name);
   }
+});
+
+test('Bones Picked Clean: their arm comes to rest in the one space left in the top course', async () => {
+  const [sight] = FINDS.BN, { chars, ch } = await someone(), group = new THREE.Group(), clue = buildClue(createClueKit(), 'pickedBones', { indoor: true }), { show } = clue.ctx, ev = ch.events.Find_Bones, stop = stopsFor(sight, show)[0];
+  const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} })
+    .start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip: 'Find_Bones', lead: { clip: 'Walk', secs: leadOf(sight, false) }, out: { clue: { show, stop, away: 0.6 } } });
+  group.add(ch.root);
+  const hand = new THREE.Vector3(); let seen = 0;
+  while (!scene.over) {
+    ch.update(0.05); scene.tick(0.05); if (scene.over) break;
+    if (show.beat < ev.rest + 0.2 || show.beat > ev.snatch - 0.1) continue;
+    group.updateWorldMatrix(true, true); ch.root.getObjectByName('hand_R').getWorldPosition(hand).multiplyScalar(7); seen++;      // (metres)
+    assert.ok(Math.abs(stop.x - hand.x - show.gap[1]) < 0.06, `over the space: ${stop.x - hand.x} for ${show.gap[1]}`);
+    assert.ok(hand.y > show.gap[2] - 0.02 && hand.y < show.gap[2] + 0.2, `on it, not in it: ${hand.y}`);
+  }
+  assert.ok(seen > 10);
 });
 
 test('Torn Open From Above: the scrap closes only once it is touched, and the hole has an edge of its own', async () => {
