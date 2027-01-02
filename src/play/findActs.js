@@ -1134,7 +1134,7 @@ function findHooves(kit) {
   };
 }
 
-// Wards Torn Down: the light from the charms at the foot of the door, up over the letters, to the one that still hangs. They put a hand out to it. Before they
+// Esoteric Symbols: the light from the charms at the foot of the door, up over the letters, to the one that still hangs. They put a hand out to it. Before they
 // touch it, it lifts off the door: straight out, past them, straining on its cord at the dark at their back. They turn round. Nothing. It drops, and knocks on the wood.
 function findWards(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3(), led = out.lead ?? leadOf(kit.sight, kit.short());
@@ -1142,7 +1142,7 @@ function findWards(kit) {
   // One move: in, to the charm beside them; and round by the wall, till what it points at is before us too.
   const K = (t, [a, b, c], [x, y, z]) => [t * q, [a * s, b, c], [x * s, y, z]];
   const SHOT = [K(-led / q, [0, 0.95, 0.5], [1.25, 1.75, 3.7]), K(0.7, [0, 1.15, 0.3], [1.3, 1.65, 2.6]), K(1.9, [0, 1.42, 0.42], [1.42, 1.6, 1.75]), K(3.3, [0, 1.42, 0.75], [1.5, 1.58, 1.0]), K(4.9, [-0.05, 1.4, 0.85], [1.5, 1.56, 0.72]), K(6.1, [0, 1.42, 0.6], [1.55, 1.6, 1.15])];
-  const TALL = SHOT.map(([t, [a, b, e], [x, y, z]], i) => [t, [a, b, i > 2 ? 0.92 : i > 1 ? 0.72 : e], [x * (i > 2 ? 1.35 : 1.1), y, z + (i > 2 ? 0.75 : 0.5)]]);      // (a phone held upright: farther off, and both of them in it)
+  const TALL = SHOT.map(([t, [a, b, e], [x, y, z]], i) => [t, [a, b, i > 4 ? 0.74 : i > 2 ? 0.82 : i > 1 ? 0.72 : e], [x * (i > 2 ? 1.5 : 1.1), y, z + (i > 2 ? 0.85 : 0.5)]]);      // (a phone held upright: farther off, and both of them in it)
   let beat = null;
   Object.assign(show, { beat: 0, zoom: 1, lift: 0, aside: 0, shake: 0 });
   return (dt, t) => {

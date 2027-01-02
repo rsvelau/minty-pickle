@@ -34,8 +34,8 @@
 // No DOM, no three.js.
 //
 // Evidence, realigned 2026-12-17 (cards/evidence.js; the table above keeps the clues as first designed):
-//   Physical; Wards Torn Down, Glass Broken Outward, Pavement Cracked by Footsteps; Ritual Site; the Clockwork Golem:
-//   Physical; Wards Torn Down, Pavement Cracked by Footsteps, A Dismantled Engine; Ritual Site.
+//   Physical; Esoteric Symbols, Glass Broken Outward, Pavement Cracked by Footsteps; Ritual Site; the Clockwork Golem:
+//   Physical; Esoteric Symbols, Pavement Cracked by Footsteps, A Dismantled Engine; Ritual Site.
 import { MONSTER_BY_ID } from './cards/monsters.js';
 import { RANGE, cellRange } from './cards/injuries.js';
 import { gradeIn } from './stats.js';

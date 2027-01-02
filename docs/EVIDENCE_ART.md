@@ -158,7 +158,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | VN A Wall of Missing Posters | approved 2027-01-02 |
 | CP Pavement Cracked by Footsteps | approved 2027-01-02 |
 | HF Hoofprints From Nowhere | approved 2027-01-02 |
-| WD Wards Torn Down | built with its scene, awaiting approval |
+| WD Esoteric Symbols (was Wards Torn Down) | approved 2027-01-02 |
 
 ## Palette
 
@@ -687,7 +687,7 @@ says why each holder leaves it, so the picture can be checked against every one.
   The wall is bare in the picture till the light has been there (`show.seen`); while a scene is filmed walls are higher, and the prints go on to the top (`show.roof`).
   Sounds: `bone-tick`, `atk-gasp`, `soil-gives`, `heartbeat`.
 
-### WD Wards Torn Down · `tornWards` (`clues/tornWards.js`) · 7 sets
+### WD Esoteric Symbols · `tornWards` (`clues/tornWards.js`) · 7 sets
 *Charms ripped off a door, and the salt before it swept aside by a hand. Where each one hung, someone has chalked a letter in a script no one here can read.*
 - **Fits:** what charms keep out: the Night Hag, the Duppy, the Jiangshi, the Lesser Rakshasa (it defiles rites), the Hellhounds (whoever called them opened the way).
   What letters wake: the Golem and the Clockwork Golem. The charms are of no one country and the letters of no alphabet: no cross, no paper talisman, no runes.

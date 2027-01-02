@@ -56,7 +56,7 @@ test('the card: 40 health, toughness 6, 2 dice, ★★★; Spiritual, weak to ir
   for (const a of NH.abilities) { assert.deepEqual(parseAbility(a.text).unknown, [], a.text); assert.ok(MONSTER_TEXT['night-hag'].says[a.name], a.name); }
 });
 
-test('her evidence is her own (2026-12-17): Spiritual, Knotted Bedsheets, Wards Torn Down, A Shadow With No Owner, Lightless Room', () => {
+test('her evidence is her own (2026-12-17): Spiritual, Knotted Bedsheets, Esoteric Symbols, A Shadow With No Owner, Lightless Room', () => {
   assert.deepEqual(NH.evidence, { attack: 'S', observations: ['TB', 'WD', 'US'], lair: 'UD' });
   assert.ok(OBSERVATIONS.TB);
   const key = (e) => [e.attack, [...e.observations].sort().join(), e.lair].join('|');

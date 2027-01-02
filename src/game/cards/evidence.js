@@ -92,7 +92,7 @@ export const OBSERVATIONS = {
     text: 'The road is cracked and crushed down, one stride after another, by something far too heavy. One of them came down on a bicycle.' },
   HF: { label: 'Hoofprints From Nowhere', visual: 'hoofprints', place: 'outsideWall',
     text: 'An even line of hoofprints, as if a horse had walked away from a blank wall. It did not start there. The prints come down the wall, from the top.' },
-  WD: { label: 'Wards Torn Down', visual: 'tornWards', place: 'door',
+  WD: { label: 'Esoteric Symbols', visual: 'tornWards', place: 'door',
     text: 'Charms ripped off a door, and the salt before it swept aside by a hand. Where each one hung, someone has chalked a letter in a script no one here can read.' },
 };
 

@@ -308,7 +308,7 @@ export const CLUES = {
   // HF Hoofprints From Nowhere: a line of them, as regular as any horse's; followed back, it comes down a wall. Beat: mud slides off one.
   hoofprints: hoofWall,
 
-  // WD Wards Torn Down: charms ripped off a door, the salt swept open, and a letter chalked where each one hung. Beat: the last one strains off the door.
+  // WD Esoteric Symbols: charms ripped off a door, the salt swept open, and a letter chalked where each one hung. Beat: the last one strains off the door.
   tornWards,
 };
 

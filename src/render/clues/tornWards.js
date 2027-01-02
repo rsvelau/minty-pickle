@@ -1,4 +1,4 @@
-// WD Wards Torn Down (redesigned 2027-01-02). Somebody was afraid of something, and hung a door with everything they knew: holed stones, bones and
+// WD Esoteric Symbols (redesigned 2027-01-02). Somebody was afraid of something, and hung a door with everything they knew: holed stones, bones and
 // twigs bound in cord, each on its own nail, for years. All of it has been ripped off and lies at the foot of the door, and the salt before it has been
 // swept open by a hand. In each clean place where a charm hung, a letter is chalked, in a script nobody reads.
 // One was left, or is the last to go: it hangs in the middle, on its cord.

@@ -239,7 +239,7 @@ test('Hoofprints From Nowhere: nothing shows on the wall till their light climbs
   }
 });
 
-test('Wards Torn Down: the last charm lifts before it is touched, holds while their back is turned to it, and hangs still at the end; one slow camera move', async () => {
+test('Esoteric Symbols: the last charm lifts before it is touched, holds while their back is turned to it, and hangs still at the end; one slow camera move', async () => {
   const [sight] = FINDS.WD;
   for (const short of [false, true]) for (const face of [1, -1]) {
     const { chars, ch } = await someone(), clip = findClip(sight, short), ev = ch.events[clip], group = new THREE.Group(), { ctx } = buildClue(createClueKit(), 'tornWards', { edge: 'door', face }), { show } = ctx, was = [], eye = [];
