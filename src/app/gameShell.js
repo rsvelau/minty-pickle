@@ -19,10 +19,10 @@ import { buildingDoors, nearestIndoor } from '../game/eventPlay.js';
 import { HAZARDS } from '../play/hazardSights.js';
 import { EVENT_BY_ID } from '../game/cards/events.js';
 import { ATTACK_SIGHTS } from '../play/attackSights.js';
-import { ATTACK_TYPES, OBSERVATIONS as DEALT, SPARE_OBSERVATIONS } from '../game/cards/evidence.js';
+import { ATTACK_TYPES, LAIRS, OBSERVATIONS as DEALT, SPARE_OBSERVATIONS } from '../game/cards/evidence.js';
 import { PLACES as CLUE_PLACES } from '../game/cluePlaces.js';
 import { pondFor } from '../game/pond.js';
-import { FINDS, findSights } from '../play/findSights.js';
+import { FINDS, LAIR_FINDS, findSights } from '../play/findSights.js';
 import { INJURY_TRACKS } from '../game/cards/injuries.js';
 import { raiderPool } from '../game/minions.js';
 import { sightsOf, MINDSET_CLIPS, placesOf, sightFor } from '../play/eventSights.js';
@@ -444,7 +444,7 @@ function showCutsceneList() {
     ['Attack Obols', Object.entries(ATTACK_TYPES).map(([k, a]) => `<button data-attack="${k}">${a.label}<small>Every way it strikes, then held off, feeble, and what a Savage and a Devastating one raise</small></button>`)],
     ['Hazards', event(Object.keys(HAZARDS), () => 'Everywhere it can turn up, then the short version')],
     ['Opportunities', event(Object.keys(OPPORTUNITIES), found)],
-    ['Evidence', Object.keys(FINDS).map((code) => `<button data-find="${code}">${esc(OBSERVATIONS[code].label)}<small>As it's found, then the short version</small></button>`)],
+    ['Evidence', Object.keys({ ...FINDS, ...LAIR_FINDS }).map((code) => `<button data-find="${code}">${esc((OBSERVATIONS[code] ?? LAIRS[code]).label)}<small>As it's found, then the short version</small></button>`)],
     ['Events', event([...Object.keys(TOWN).filter((id) => !GLOBALS[id]), 'hidden-passage'].sort((a, b) => EVENT_BY_ID[a].name.localeCompare(EVENT_BY_ID[b].name)), () => 'Each place and each way it can go, then the short version')],
     ['Globals', event(Object.keys(GLOBALS), () => 'What it does to the town, then the short version')],
     ['Survivors', event(Object.keys(SURVIVORS), () => 'Everywhere they can be found, helped; the short version; then left')],
@@ -557,7 +557,8 @@ async function reviewFinds(code, only = null) {
   play.setStartMode('standard');
   setTool('play');
   leaveTitleView();
-  const night = play.session.snapshot(), wait = (ms) => new Promise((done) => setTimeout(done, ms)), place = CLUE_PLACES[OBSERVATIONS[code].place], off = (i) => Math.hypot(grid.coords(i).x - grid.cols * 0.4, grid.coords(i).y - grid.rows * 0.6);
+  const lair = !OBSERVATIONS[code], card = lair ? LAIRS[code] : OBSERVATIONS[code], kind = lair ? 'lair' : 'observation';
+  const night = play.session.snapshot(), wait = (ms) => new Promise((done) => setTimeout(done, ms)), place = CLUE_PLACES[card.place], off = (i) => Math.hypot(grid.coords(i).x - grid.cols * 0.4, grid.coords(i).y - grid.rows * 0.6);
   const fits = grid.cells.map((c, i) => i).filter((i) => grid.cells[i].walkable && grid.cells[i].sub !== 'start' && place(grid, i)).sort((a, b) => off(a) - off(b));
   const show = async (sight, short, seat, cell = null) => {
     const mine = fits.filter((i) => !sight.area || grid.cells[i].area === sight.area);
@@ -570,8 +571,8 @@ async function reviewFinds(code, only = null) {
     renderPlay();
     snapDread();
     await wait(900);
-    const size = OBSERVATIONS[code].pond, pond = size ? pondFor(st, play.board, { kind: 'observation', code }, cell, size) : null;     // (deep water lies near them, not under them)
-    await new Promise((done) => { if (!play.findScene({ kind: 'observation', code, seat, cell, shown: pond?.shore ?? cell, pond }, () => {}, { sight: sight.id, short, onEnd: done, patience: 20 })) done(); });
+    const size = card.pond, pond = size ? pondFor(st, play.board, { kind, code }, cell, size) : null;     // (deep water lies near them, not under them)
+    await new Promise((done) => { if (!play.findScene({ kind, code, seat, cell, shown: pond?.shore ?? cell, pond }, () => {}, { sight: sight.id, short, onEnd: done, patience: 20 })) done(); });
     await wait(1500);
   };
   const all = findSights(code);

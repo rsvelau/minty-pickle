@@ -66,6 +66,22 @@ def find_paws():
             (3.62, _shock(up, 0.9)), (3.95, back((8, 0))), (4.3, back((2, 0))), (4.7, back((-4, 20), 0.05)), (5.15, back((-4, -18), -0.05)), (5.6, back((4, 0), sh=0.5))]
 
 
+def find_changed():
+    """Along the hands with the light; down on a knee by one, and their own laid flat in it, slowly. They look along its fingers. It is warm: they have their hand back, and hold it; up, and back from it, the light going on ahead, and their eyes with it."""
+    k = lambda lean, look, R, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz)), sh)
+    def low(lean, look, R, dz, tip, sh=0.0):      # (tipped forward from the hips as well, to get a hand flat on the floor; the legs as they were)
+        p = P(k(lean, look, R, dz, sh), {}); p["hips"] = ("r", (4 + tip, 0, 0))
+        for side in "LR": r = p[f"thigh_{side}"][1]; p[f"thigh_{side}"] = ("r", (r[0] - tip, r[1], r[2]))
+        return p
+    PRESS = lambda y=0.5, z=0.035: ((-0.24, y, z), (1, 0, 0), (0, 1, -0.12), (-1, -0.3, 0.3))
+    drawn = ((-0.06, 0.26, 0.94), *CHEST[1:])
+    up = P(H(P(body(4, 0, (6, 0), loc=(0, -0.02, -0.12)), legs("R", 30, 34)), R=WARD(0.24, 1.2), L=LIT(0, -0.1)), {})
+    away = lambda look, dx=0.0, z=-0.05, sh=0.8: _shock(H(P(body(-3, 0, look, loc=(0, 0, z)), legs("L", 24, 22, 5)), L=LIT(dx, -0.06), R=CHEST), sh)
+    return [(0.0, stand(5, (18, 0), L=LOW)), (0.4, stand(9, (28, -6), z=-0.03, L=LOW)), (1.0, k(26, (16, -6), PRESS(0.44, 0.42))), (1.5, k(74, (-14, -6), PRESS(0.47, 0.12), -0.24)), (1.95, low(96, (-44, -6), PRESS(0.48, -0.03), -0.45, 24)),
+            (2.4, low(96, (-50, -4), PRESS(0.48, -0.035), -0.45, 24)), (2.75, low(96, (-48, -6), PRESS(0.48, -0.035), -0.45, 24, 0.3)), (3.0, k(36, (8, -8), ((-0.1, 0.38, 0.6), *CHEST[1:]), -0.05, 1.1)), (3.3, k(24, (12, -10), drawn, 0.0, 1.0)),
+            (3.65, k(22, (-6, 0), drawn, 0.02, 0.9)), (4.0, _shock(up, 0.9)), (4.4, away((6, 4))), (4.85, away((3, -6), -0.02)), (5.3, away((0, 4), 0.02)), (5.8, away((-2, 0), sh=0.6))]
+
+
 def find_drag():
     """Along the furrows with the light, and down on a knee by the shoe; their fingers in the furrow. The water rises over them. Up, and the light down to the water."""
     k = lambda lean, look, R=None, dz=0.0, sh=0.0: _shock(A._kneel(lean, look, R=R or FLAT(), L=KNEEL_LIT(dz)), sh)
@@ -426,6 +442,7 @@ CLIPS = {
     "Find_Lights": (5.7, {"see": 0.25, "reach": 0.7, "draw": 1.35, "step": 1.8, "in": 2.1, "out": 2.2, "up": 2.85, "look": 3.6, "short": 3.35}, find_lights),
     "Find_Roots": (5.6, {"on": 0.72, "see": 0.85, "creep1": 1.1, "along": 1.9, "creep2": 2.7, "tip": 3.1, "creep3": 4.2, "short": 3.3}, find_roots),
     "Find_Hair": (5.6, {"turn": 1.42, "face": 1.95, "see": 0.4, "reach": 0.7, "take": 1.1, "pull": 1.42, "round": 1.72, "lit": 2.1, "shake": 2.95, "wipe": 3.8, "short": 3.4}, find_hair),
+    "Find_Changed": (5.8, {"see": 0.3, "kneel": 1.2, "touch": 1.95, "warm": 2.8, "on": 3.3, "up": 3.8, "last": 4.5, "short": 3.3}, find_changed),
     "Find_Shoe": (5.8, {"see": 0.2, "kneel": 1.0, "touch": 1.55, "raise": 2.05, "others": 2.45, "back": 3.5, "up": 3.85, "again": 4.25, "bare": 5.3, "short": 3.4}, find_shoe),
     "Find_Nobody": (6.0, {"see": 0.15, "one": 0.35, "head": 1.0, "kneel": 1.35, "over": 2.3, "hit": 2.4, "look": 3.05, "up": 3.45, "air": 4.0, "next": 3.72, "go": 5.0, "short": 3.5}, find_nobody),
     "Find_Sky": (6.0, {"see": 0.15, "touch": 1.15, "curl": 1.5, "snatch": 2.08, "up": 2.75, "over": 3.5, "go": 4.6, "short": 3.5}, find_sky),

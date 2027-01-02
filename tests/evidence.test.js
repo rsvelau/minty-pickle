@@ -85,7 +85,8 @@ test('the Ushi-Oni swap (designer, 2026-12-29): a hunt under way changes only th
 
 test('every Observation has its board placeholder: a ground stain and a prop (render/clues.js, 2026-12-17)', async () => {
   const { CLUES } = await import('../src/render/clues.js');
-  const visuals = Object.values({ ...OBSERVATIONS, ...SPARE_OBSERVATIONS }).map((o) => o.visual).sort();
+  const lairs = Object.values(LAIRS).map((l) => l.visual).filter((v) => CLUES[v]);      // (those redesigned so far)
+  const visuals = [...Object.values({ ...OBSERVATIONS, ...SPARE_OBSERVATIONS }).map((o) => o.visual), ...lairs].sort();
   assert.deepEqual(Object.keys(CLUES).sort(), visuals);
   for (const v of visuals) {
     assert.equal(typeof CLUES[v].paint, 'function', `${v} paints its stain`);
@@ -95,7 +96,7 @@ test('every Observation has its board placeholder: a ground stain and a prop (re
 
 test('a redesigned clue keeps the budget: 2,000 triangles, a 512 px texture, few draw calls (docs/EVIDENCE_ART.md)', async () => {
   const { createClueKit, buildClue } = await import('../src/render/clues.js');
-  for (const visual of ['tornWards', 'pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'overnightRoots', 'childShoe', 'woundlessBlood', 'skyTorn', 'pickedBones', 'coldBurn', 'scorchedRoom', 'heapedEngine', 'missingPosters', 'crackedPavement', 'hoofprints', 'wetHair', 'sealedFlies', 'knottedSheets', 'ownerlessShadow', 'frostHands', 'emptyBarricade', 'repeatingDoor']) {
+  for (const visual of ['changedHands', 'tornWards', 'pawprints', 'lockedClaws', 'glassOut', 'eyeshine', 'stoppedClocks', 'dragMarks', 'lickedBowl', 'hollowShape', 'turnedMirrors', 'graveSoil', 'overnightRoots', 'childShoe', 'woundlessBlood', 'skyTorn', 'pickedBones', 'coldBurn', 'scorchedRoom', 'heapedEngine', 'missingPosters', 'crackedPavement', 'hoofprints', 'wetHair', 'sealedFlies', 'knottedSheets', 'ownerlessShadow', 'frostHands', 'emptyBarricade', 'repeatingDoor']) {
     const kit = createClueKit(() => {}, { lazy: true });
     const { group, tick } = buildClue(kit, visual, { sub: 'street', edge: ['eyeshine', 'frostHands'].includes(visual) ? 'window' : visual === 'scorchedRoom' ? 'wall' : 'door', corner: 1, side: 'wall' });
     let tris = 0, draws = 0;

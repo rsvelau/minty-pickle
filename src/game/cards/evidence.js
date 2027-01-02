@@ -109,7 +109,8 @@ export const RETIRED_OBSERVATIONS = ['MW', 'SH', 'SS', 'IS', 'SD', 'LT', 'ES', '
 
 // place: as for the Observations; the Lair rises where its picture is, so its place moves the spawn point too.
 export const LAIRS = {
-  TS: { label: 'Transformation Site', visual: 'scorched', place: 'notStreet' },
+  TS: { label: 'Transformation Site', visual: 'changedHands', place: 'notStreet',
+    text: 'Shoes side by side, clothes neatly folded. Handprints crawl away from them, the fingers longer in each one, until they are gouges in the floor. The last still steam.' },
   OR: { label: 'Ritual Site', visual: 'ritual', place: 'any' },
   HC: { label: 'Hidden Cavern', visual: 'cave', place: 'waterOrWild' },
   UG: { label: 'Uncovered Grave', visual: 'grave', place: 'ground' },

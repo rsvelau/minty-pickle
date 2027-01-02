@@ -170,16 +170,18 @@ function burned(u, arm) {
   return mat;
 }
 
-// Smoke: one card, turned to whoever looks, two threads of it going up and coming apart.
-function smoke(u, tall) {
-  const g = new THREE.BufferGeometry(), pos = [], side = [], idx = [], [x, z] = out(0, 0.02);
-  for (let i = 0; i <= 6; i++) for (const s of [-1, 1]) { pos.push(x, 0.34 + (i / 6) * tall, z); side.push(s, i / 6); }
-  for (let i = 0; i < 6; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+// Smoke: a card at each of `at`, turned to whoever looks, two threads of it going up and coming apart.
+export function smoke(u, tall, { at = [out(0, 0.02)], base = 0.34, wide = 0.3 } = {}) {
+  const g = new THREE.BufferGeometry(), pos = [], side = [], idx = [];
+  at.forEach(([x, z], n) => {
+    for (let i = 0; i <= 6; i++) for (const s of [-1, 1]) { pos.push(x, base + (i / 6) * tall, z); side.push(s, i / 6); }
+    for (let i = n * 7; i < n * 7 + 6; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  });
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 2)); g.setIndex(idx);
   const mat = new THREE.MeshBasicMaterial({ color: '#8f8d8c', transparent: true, depthWrite: false, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aSide;\nvarying vec2 vSide;').replace('#include <project_vertex>', '#include <project_vertex>\nvSide = aSide;\nmvPosition.x += aSide.x * 0.3 * length( modelMatrix[0].xyz );\ngl_Position = projectionMatrix * mvPosition;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aSide;\nvarying vec2 vSide;').replace('#include <project_vertex>', `#include <project_vertex>\nvSide = aSide;\nmvPosition.x += aSide.x * ${wide.toFixed(3)} * length( modelMatrix[0].xyz );\ngl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vSide;\nuniform float uTime, uSmoke, uBase;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
   {
     float y = vSide.y, a = 0.0;
@@ -191,7 +193,7 @@ function smoke(u, tall) {
     diffuseColor.a = a * smoothstep( 0.0, 0.12, y ) * smoothstep( 1.0, 0.35, y ) * smoothstep( 1.0, 0.75, abs( vSide.x ) ) * uSmoke;
   }`);
   };
-  mat.customProgramCacheKey = () => 'clue-smoke';
+  mat.customProgramCacheKey = () => `clue-smoke-${wide}`;
   return { g, mat };
 }
 

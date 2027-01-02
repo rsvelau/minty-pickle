@@ -28,7 +28,7 @@ const NONE = { cards: [], attack: null };   // (no evidence found: the Field Gui
 const EVIDENCE = [
   ...Object.entries(ATTACK_TYPES).map(([code, t]) => ({ id: `attack-${code}`, kind: 'attack', code, name: `${t.label} attack`, colour: t.colour })),
   ...Object.entries(OBSERVATIONS).map(([code, o]) => ({ id: `obs-${code}`, kind: 'observation', code, name: o.label, text: o.text })),
-  ...Object.entries(LAIRS).map(([code, l]) => ({ id: `lair-${code}`, kind: 'lair', code, name: l.label })),
+  ...Object.entries(LAIRS).map(([code, l]) => ({ id: `lair-${code}`, kind: 'lair', code, name: l.label, text: l.text })),
 ];
 const OBOL_LABEL = { attack: 'Attack', event: 'Event', equipment: 'Equipment', evidence: 'Evidence', any: 'Any' };
 

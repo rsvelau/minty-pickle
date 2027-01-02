@@ -2,7 +2,7 @@
 //
 // An Observation leaves its clue (render/clues.js: a ground stain and a placeholder prop whose one wrong detail
 // moves, until the Blender models come; docs/EVIDENCE_ART.md). Attack cards leave a mark painted onto the cell.
-// A Lair transforms its cell for good: an opened grave, a cave mouth, a scorched transformation site, a ritual
+// A Lair transforms its cell for good (a redesigned one is drawn as a clue is: CLUES): an opened grave, a cave mouth, a transformation site, a ritual
 // circle, a ruin, a wrecked room, a pit of darkness, each with a coloured glow. The Initiative spawn marker lives
 // here too.
 //
@@ -95,14 +95,6 @@ export const PAINT = {
     for (let k = 0; k < 10; k++) { g.beginPath(); g.arc(128 + (r() - 0.5) * 190, 128 + (r() - 0.5) * 190, 5 + r() * 10, 0, 7); g.fill(); }
   },
   // --- lairs (painted under their 3D pieces) ---
-  scorched(g, r) {
-    const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-    gr.addColorStop(0, 'rgba(5,3,2,0.97)'); gr.addColorStop(0.7, 'rgba(25,15,8,0.85)'); gr.addColorStop(1, 'rgba(25,15,8,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, S, S);
-    PAINT.bones(g, r);
-    g.fillStyle = 'rgba(90,60,40,0.9)';
-    for (let k = 0; k < 5; k++) { g.save(); g.translate(60 + r() * 136, 60 + r() * 136); g.rotate(r() * 6); g.fillRect(-16, -5, 32, 10); g.restore(); }
-  },
   grave(g, r) {
     g.fillStyle = 'rgba(60,42,28,0.95)';
     g.beginPath(); g.ellipse(128, 128, 110, 80, 0, 0, 7); g.fill();
@@ -167,7 +159,7 @@ export const PAINT = {
 const GLOWS = new Set(['psychic', 'ectoplasm', 'whispers', 'ritual', 'spawn', 'labyrinth']);
 const glows = (visual) => GLOWS.has(visual) || !!CLUES[visual]?.glow;
 // Lair glow colours.
-const LAIR_GLOW = { scorched: '#ff6a20', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff', ossuary: '#e8dcb0' };
+const LAIR_GLOW = { changedHands: '#9fb4d8', grave: '#7aff9a', cave: '#4ab0ff', ritual: '#ff2a1a', ruin: '#c01020', room: '#b080ff', pit: '#6a20c0', labyrinth: '#8a40ff', ossuary: '#e8dcb0' };
 
 export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, doorShown = new Map(), wallShown = { h: 0 }, onClear = () => {} }) {
   const root = new THREE.Group(), trails = new THREE.Group();      // (`trails`: a player's aid, not in a scene)
@@ -225,9 +217,6 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       const mouth = new THREE.Mesh(new THREE.CircleGeometry(m(1.1), 16, 0, Math.PI), mats.black);
       mouth.position.set(0, m(0.02), m(1.15)); mouth.raycast = () => {};
       g.add(mouth);
-    },
-    scorched: (g) => {
-      for (let k = 0; k < 5; k++) g.add(box(mats.wood, 0.15, 1.6 - k * 0.2, 0.15, Math.cos(k * 1.3) * 2.2, 0, Math.sin(k * 1.3) * 2.2, 0, (k - 2) * 0.3));
     },
     ritual: (g) => {
       for (let k = 0; k < 5; k++) {
@@ -322,7 +311,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       ctx.doorLook = doorShown.get(edgeKey(edge.o, edge.x, edge.y))?.look;      // (what it is made of: render/doorSkin.js)
       ctx.face = ctx.hingeX < 0 ? 1 : -1;   // which face of the leaf (its local z) looks into this space
     }
-    const clue = !lair && buildClue(clueKit, d.visual, ctx);
+    const clue = CLUES[d.visual] && buildClue(clueKit, d.visual, ctx);
     if (clue) {
       g.add(clue.group);
       anim.prop = clue.group; anim.clueTick = clue.tick; anim.ctx = clue.ctx;
@@ -347,7 +336,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       halo.renderOrder = 3;
       halo.raycast = () => {};
       g.add(halo);
-      anim.halo = halo;
+      anim.halo = halo; anim.faint = clue ? 0.35 : 1;      // (a Lair that has its own picture: it is to be seen)
     }
     // The shader stands every piece on its space's ground level, which the CPU's bounds don't know: on a lowered or
     // raised space a tall piece would be culled while in plain view. A few found clues cost nothing to draw anyway.
@@ -541,7 +530,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       if (anim.ctx?.ownLeaf && root.visible && parent.visible && doorShown.has(anim.edgeKey)) mine.add(doorShown.get(anim.edgeKey));
       if (anim.visual === 'psychic') anim.decal.scale.setScalar(0.9 * (0.85 + 0.15 * Math.sin(a * 1.5)));
       else if (anim.visual === 'spawn') { anim.decal.material.opacity = 0.6 + 0.4 * Math.sin(a * 3); anim.decal.rotation.y = t * 0.4; }
-      if (anim.halo) anim.halo.material.opacity = 0.42 + 0.15 * Math.sin(a * 1.2);
+      if (anim.halo) anim.halo.material.opacity = anim.faint * (0.42 + 0.15 * Math.sin(a * 1.2));
       anim.clueTick?.(a);
     }
     for (const ds of mine) ds.hang?.(false);

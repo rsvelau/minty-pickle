@@ -15,6 +15,7 @@ export const parts = (tint = [1, 0.93, 0.82]) => {
     rod(a, b, r, c, seg = 5, r2 = r) { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); put(new THREE.CylinderGeometry(r2, r, l, seg).translate(0, l / 2, 0).applyMatrix4(M.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize())).setPosition(A)), c); },
     box(w, h, d, at, rot, c) { put(new THREE.BoxGeometry(w, h, d).applyMatrix4(M.makeRotationFromEuler(new THREE.Euler(...rot)).setPosition(...at)), c); },
     ring(R, r, at, c, seg = 10) { put(new THREE.TorusGeometry(R, r, 3, seg).applyMatrix4(M.makeRotationX(Math.PI / 2).setPosition(...at)), c); },
+    geo(g, c) { put(g, c); },
     done: () => mergeGeometries(list),
   };
 };

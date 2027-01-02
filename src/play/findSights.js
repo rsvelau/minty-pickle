@@ -80,9 +80,14 @@ export const FINDS = {
   HL: [{ id: 'hollow', visual: 'hollowShape', clip: 'Find_Hollow', lead: [1.5, 0.6], walk: 'up', act: 'findHollow', shot: 'find-bed', gear: LIGHT, off: [0.2, 0.35], beside: [0, 0.12, -0.12], room: [0.1, 0.6, 0.35, 0.35], words: {},
     what: 'They touch the sleeper’s shoulder to wake them, and it dents like paper. They draw the covers down: it is split down the back like a cocoon. They put the light to it, and the whole shell shines, empty; they pull away, and it folds in on itself' }],
 };
-export const findSights = (code, area = null) => (FINDS[code] ?? []).filter((s) => !area || !s.area || s.area === area);
-export const findSight = (id) => Object.values(FINDS).flat().find((s) => s.id === id) ?? null;
-export const findFor = (kind, code, seed = 0, area = null) => { const all = kind === 'observation' ? findSights(code, area) : []; return all[Math.abs(seed | 0) % Math.max(1, all.length)] ?? null; };
+// (A Lair, found: cards/evidence.js LAIRS.)
+export const LAIR_FINDS = {
+  TS: [{ id: 'changed', visual: 'changedHands', clip: 'Find_Changed', lead: [1.7, 0.6], walk: 'up', act: 'findChanged', shot: 'find-changed', gear: LIGHT, off: [0.58], beside: [-0.16], room: [1, 0.6, 0.4, 0.4], words: {},
+    what: 'Folded clothes, and a pair of shoes; and somebody\'s hands, crawling away from them. They follow them with the light, and the fingers are longer in each. They kneel, and lay their own hand in one: it covers the palm, no more; and the floor is warm. They snatch it back, and the light goes on ahead, to the last of them, and the dark past it' }],
+};
+export const findSights = (code, area = null) => (FINDS[code] ?? LAIR_FINDS[code] ?? []).filter((s) => !area || !s.area || s.area === area);
+export const findSight = (id) => [FINDS, LAIR_FINDS].flatMap((f) => Object.values(f).flat()).find((s) => s.id === id) ?? null;
+export const findFor = (kind, code, seed = 0, area = null) => { const all = kind === 'observation' || (kind === 'lair' && LAIR_FINDS[code]) ? findSights(code, area) : []; return all[Math.abs(seed | 0) % Math.max(1, all.length)] ?? null; };
 export const findClip = (sight, short) => (short ? `${sight.clip}_Short` : sight.clip);
 // How fast they walk (metres a second), and for how long.
 export const PACE = 1.15;

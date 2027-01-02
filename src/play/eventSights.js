@@ -193,6 +193,7 @@ export const SHOTS = {
   'find-roots': { turns: [-2.2, -1.95, -2.5, -1.6, 2.2, 1.95, 2.5, 1.6], up: 0.72, size: 1.35, ahead: 0.8, left: 0, over: 0.35, wide: 1.7, exposure: 1.5 },
   'find-nobody': { turns: [2.3, 2.05, 2.55, 1.8, 2.75, -2.3, -2.05, -2.6], up: 0.95, size: 1.65, ahead: 0.85, left: 0.9, over: 0.4, wide: 1.7, exposure: 1.45 },
   'find-sky': { turns: [-1.95, -2.2, -1.7, -2.45, 2.3, 2.05, 2.55, 1.8], up: 0.95, size: 1.45, ahead: 0.6, left: -0.2, over: 0.4, wide: 1.6, exposure: 1.4 },
+  'find-changed': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 0.95, size: 1.4, ahead: 0.75, left: 0.15, over: 0.4, wide: 1.6, exposure: 1.45 },
   'find-bones': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 0.95, size: 1.4, ahead: 0.75, left: 0.15, over: 0.4, wide: 1.6, exposure: 1.45 },
   'find-engine': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 1.3, size: 1.9, ahead: 0.6, left: 0, over: 0.5, wide: 1.8, exposure: 1.5 },
   'find-tread': { turns: [0.9, 1.15, 0.65, 1.4, -0.9, -1.15, -0.65, -1.4], up: 1.3, size: 1.9, ahead: 0.6, left: 0, over: 0.5, wide: 1.8, exposure: 2.0 },

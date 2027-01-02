@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
-import { OBSERVATIONS as DEALT, SPARE_OBSERVATIONS } from '../src/game/cards/evidence.js';
-import { FIND, FINDS, findClip, findFor, findSight, findSights, leadOf, stopsFor } from '../src/play/findSights.js';
+import { LAIRS, OBSERVATIONS as DEALT, SPARE_OBSERVATIONS } from '../src/game/cards/evidence.js';
+import { FIND, FINDS as SEEN, LAIR_FINDS, findClip, findFor, findSight, findSights, leadOf, stopsFor } from '../src/play/findSights.js';
 import { ACTS } from '../src/play/eventActs.js';
 import { createEventStage } from '../src/play/eventStage.js';
 import { SHOTS } from '../src/play/eventSights.js';
@@ -13,7 +13,7 @@ import { CLUES, buildClue, createClueKit } from '../src/render/clues.js';
 import { handPropOf, propBuilt } from '../src/render/handProps.js';
 import { createCharacters, EVENT_LIBRARY_9 } from '../src/render/characters.js';
 
-const OBSERVATIONS = { ...DEALT, ...SPARE_OBSERVATIONS };
+const OBSERVATIONS = { ...DEALT, ...SPARE_OBSERVATIONS, ...LAIRS }, FINDS = { ...SEEN, ...LAIR_FINDS };
 const file = async (f) => { const b = await readFile(new URL(f, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 async function someone() {
   const chars = createCharacters(), lib = await file('../public/models/investigators/event-clips-9.glb');
@@ -41,12 +41,13 @@ test('every way of finding a clue has its clip, its act and its shot, and is ove
   }
 });
 
-test('a clue found again is found another way, if it has one; a Lair or an Attack has none', () => {
+test('a clue found again is found another way, if it has one; an Attack has none, nor a Lair not redesigned yet', () => {
   for (const code of Object.keys(FINDS)) {
     const n = findSights(code).length;
-    assert.equal(new Set(Array.from({ length: n }, (_, k) => findFor('observation', code, k))).size, n);
+    assert.equal(new Set(Array.from({ length: n }, (_, k) => findFor(LAIR_FINDS[code] ? 'lair' : 'observation', code, k))).size, n);
   }
   assert.equal(findFor('lair', 'UD'), null);
+  assert.equal(findFor('lair', 'TS').id, 'changed');
   assert.equal(findFor('attack', 'M'), null);
   assert.equal(findFor('observation', 'none'), null);
 });
@@ -85,9 +86,9 @@ test('Eyes in the Dark: the window goes black, they watch, they go, and it is an
 });
 
 test('Pawprints, claw marks, broken glass, clocks, drag marks, the shrine, the hollow body, the mirrors, the coffin, the flies, the braided sheets, the shadow, the frost, the barricade, the repeating door, the roots, the child\'s shoe, the hair and the blood: what the clue does is done while they look, and it stays there', async () => {
-  const at = { tornWards: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], hoofprints: [{ sub: 'street', edge: 'wall', face: 1 }, { sub: 'path', edge: 'lockedDoor', face: -1 }], heapedEngine: [{ sub: 'street' }], crackedPavement: [{ sub: 'street' }], missingPosters: [{ sub: 'street' }, { sub: 'street', byDoor: true }], scorchedRoom: [{ edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], coldBurn: [{ floor: 'hardwood' }, { sub: 'cemetery' }], pickedBones: [{ sub: 'hardwood' }, { sub: 'street' }], skyTorn: [{ sub: 'hardwood' }], woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
-  const ends = { tornWards: 3.3, hoofprints: 3, heapedEngine: 3.2, crackedPavement: 3.2, missingPosters: 3.2, scorchedRoom: 3, coldBurn: 3, pickedBones: 3, skyTorn: 3, woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
-  for (const sight of [...FINDS.PA, ...FINDS.SM, ...FINDS.VN, ...FINDS.HF, ...FINDS.WD, ...FINDS.CP, ...FINDS.BU, ...FINDS.SC, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB, ...FINDS.SY, ...FINDS.BN]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
+  const at = { changedHands: [{ indoor: true, floor: 'hardwood' }, { sub: 'cemetery' }], tornWards: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], hoofprints: [{ sub: 'street', edge: 'wall', face: 1 }, { sub: 'path', edge: 'lockedDoor', face: -1 }], heapedEngine: [{ sub: 'street' }], crackedPavement: [{ sub: 'street' }], missingPosters: [{ sub: 'street' }, { sub: 'street', byDoor: true }], scorchedRoom: [{ edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], coldBurn: [{ floor: 'hardwood' }, { sub: 'cemetery' }], pickedBones: [{ sub: 'hardwood' }, { sub: 'street' }], skyTorn: [{ sub: 'hardwood' }], woundlessBlood: [{ sub: 'street' }, { sub: 'carpet' }], wetHair: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], repeatingDoor: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], emptyBarricade: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], frostHands: [0, 1, 2, 3].map((variant) => ({ edge: 'window', variant })), pawprints: [{ sub: 'street' }], childShoe: [{ sub: 'street', toward: true }, { sub: 'path', edge: 'door' }], dragMarks: [{ sub: 'beach' }], hollowShape: [{ edge: null }, { edge: 'wall' }], turnedMirrors: [{ edge: 'wall' }], graveSoil: [{ sub: 'carpet' }], overnightRoots: [{ sub: 'street' }, { sub: 'carpet' }], lickedBowl: [{ edge: null }, { edge: 'wall', corner: 1, side: 'wall' }, { edge: 'wall', corner: -1, side: 'window' }], lockedClaws: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], knottedSheets: [{ edge: null }, { edge: 'wall' }], ownerlessShadow: [{ edge: 'wall' }], sealedFlies: [{ edge: 'door', face: 1 }, { edge: 'lockedDoor', face: -1 }], glassOut: [{ edge: 'window', variant: 0 }, { edge: 'window', variant: 2 }], stoppedClocks: [{ edge: 'wall' }, { edge: null }] };
+  const ends = { changedHands: 3.2, tornWards: 3.3, hoofprints: 3, heapedEngine: 3.2, crackedPavement: 3.2, missingPosters: 3.2, scorchedRoom: 3, coldBurn: 3, pickedBones: 3, skyTorn: 3, woundlessBlood: 3, wetHair: 2.8, repeatingDoor: 3.2, emptyBarricade: 3.95, pawprints: 4.8, dragMarks: 4.6, lickedBowl: 3, hollowShape: 3, turnedMirrors: 3, graveSoil: 1, sealedFlies: 3.9, knottedSheets: 3, overnightRoots: 3, childShoe: 3, ownerlessShadow: 3, frostHands: 3, lockedClaws: 4.6, glassOut: 2.42, stoppedClocks: 1.82 };      // (seconds into its own beat, when it has happened: the print full, the shavings down, the splinter in pieces)
+  for (const sight of [...FINDS.TS, ...FINDS.PA, ...FINDS.SM, ...FINDS.VN, ...FINDS.HF, ...FINDS.WD, ...FINDS.CP, ...FINDS.BU, ...FINDS.SC, ...FINDS.CM, ...FINDS.GL, ...FINDS.CK, ...FINDS.WT, ...FINDS.OF, ...FINDS.HL, ...FINDS.IR, ...FINDS.GS, ...FINDS.FL, ...FINDS.TB, ...FINDS.US, ...FINDS.CS, ...FINDS.BA, ...FINDS.LH, ...FINDS.RF, ...FINDS.CH, ...FINDS.HR, ...FINDS.PB, ...FINDS.SY, ...FINDS.BN]) for (const ctx of at[sight.visual]) for (const short of [false, true]) {
     assert.equal(!!CLUES[sight.visual].passing, sight.id === 'repeat');      // (it was never there)
     const { chars, ch } = await someone(), group = new THREE.Group(), name = `${sight.id} ${short}`;
     const clue = buildClue(createClueKit(), sight.visual, { ...ctx, indoor: sight.area === 'indoor' }), { show } = clue.ctx;

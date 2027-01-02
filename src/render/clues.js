@@ -48,6 +48,7 @@ import { childShoe } from './clues/childShoe.js';
 import { wetHair } from './clues/wetHair.js';
 import { woundlessBlood } from './clues/woundlessBlood.js';
 import { skyTorn } from './clues/skyTorn.js';
+import { changedHands } from './clues/changedHands.js';
 import { pickedBones } from './clues/pickedBones.js';
 import { coldBurn } from './clues/coldBurn.js';
 import { scorchedRoom } from './clues/scorchedRoom.js';
@@ -292,6 +293,8 @@ export const CLUES = {
   skyTorn,            // SY Torn Open From Above (clues/skyTorn.js)
 
   pickedBones,
+  // TS Transformation Site, a Lair: their clothes, folded; then their hands, crawling away, and each one longer. Beat: the last of them steam.
+  changedHands,
 
   // SC Spontaneous Combustion (a spare): somebody burned away to ash in their chair. BU Scorched Room: burns along two walls, the paper curled off, a hole with old wires in it.
   coldBurn, scorchedRoom,

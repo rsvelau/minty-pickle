@@ -159,6 +159,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | CP Pavement Cracked by Footsteps | approved 2027-01-02 |
 | HF Hoofprints From Nowhere | approved 2027-01-02 |
 | WD Esoteric Symbols (was Wards Torn Down) | approved 2027-01-02 |
+| TS Transformation Site (a Lair) | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -699,6 +700,24 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Finding it:** the light goes from the floor up over the letters to the charm. A hand out to still it; it lifts before they touch it, and points past them. They turn round, and
   search the dark with the light: nothing. It drops, and the knock brings them round again. One slow camera move, from the side of the hinges. Nobody is seen or heard.
   Sounds: `bone-tick`, `husk-dent`, `atk-gasp`, `heartbeat`.
+
+## The Lairs
+
+A Lair with an entry in `CLUES` is drawn and found like any other clue (`discoveries.js` build, `LAIR_FINDS` in `findSights.js`); the others keep their old
+decal and props till they are redesigned. What marks it as the Lair on the board is a faint glow round it (`LAIR_GLOW`), which the scene doesn't show. A Lair that
+shows itself at midnight has nobody to find it, so no scene.
+
+### TS Transformation Site
+
+- **Look:** somebody knew it was coming. Shoes side by side, clothes folded, glasses on top. From there their hands and knees go off across the floor, and every handprint
+  is longer in the fingers than the last, and more crooked, until the fingers are gouges. Nails, teeth and a split ring lie along the way. `clues/changedHands.js`.
+- **Wrong detail:** the prints begin as a person's and end as nobody's; and then they stop.
+- **Beat (9 s):** the last of them steam, more and less, as at a breath: it has only just happened.
+- **Ground:** pale splinters in a wood floor or carpet, turned soil out of doors, stone dust on tile.
+- **Fit:** Werewolf, Malformed Werewolf, Prime Werewolf, Wendigo strong; Skinwalker good; Adze fair (its human shape put off). Five fingers to the end: no fur, paw or wing. No blood.
+- **Finding it (`findChanged`, 7.5 s, 3.9 s short):** the light goes ahead of them along the hands. They kneel and lay their own hand in one: it covers the palm, no more. It steams
+  round it: the floor is warm. They snatch the hand back, get up and back off, and the light goes on, to the last one and the dark past it. One slow camera move. Nobody is seen or heard.
+  Sounds: `atk-press`, `atk-gasp`, `heartbeat`.
 
 ## The Lairs' places
 

@@ -1169,4 +1169,43 @@ function findWards(kit) {
 }
 const mixes = (a, b, t) => a + (b - a) * t;
 
-export const FIND_ACTS = { findHooves, findTread, findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes, findWards };
+// The Transformation Site, a Lair: from somebody's folded clothes the camera goes with them, along the hands. Their light runs ahead from one to the next.
+// They kneel, and their own hand goes down in one of them, and it smokes round it: it's warm. They have it back; the light goes on, to the last, and past it.
+function findChanged(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3(), palm = new THREE.Vector3();
+  const on = ([a, r], v) => v.set(stop.x - r, 0.05, a + stop.z), [ha, hr] = show.held, H = show.hands, lead = out.lead ?? 1.7, last = H[H.length - 1], other = H[H.length - 2];
+  let beat = null, dx = 0, dz = 0;
+  Object.assign(show, { beat: 0, zoom: 1, steam: 0.3, dim: 0.15 });
+  return (dt, t) => {
+    const back = kit.leading ? 0 : 0.4 * over(t, ev.up + 0.1, ev.up + 0.7);
+    come(kit, t, back);
+    if (!kit.leading) {
+      // (No two of them are built alike: each comes down where it is the palm of it that their own is over.)
+      if (t > ev.see && t < ev.touch + 0.2) { const k = Math.min(1, dt * 7), near = (v, by) => v + (Math.max(-0.32, Math.min(0.32, by)) - v) * k; kit.where('R', palm); dx = near(dx, stop.x - hr - 0.02 - palm.x); dz = near(dz, ha - 0.04 + stop.z - palm.z); }
+      kit.place(dz - back, 0, 0, true, dx);
+    }
+    // The light: over the hands, one after another, and onto the one; up along its longest finger, and back; then on.
+    const c = kit.leading ? t : lead + t, walk = over(c, 0, lead + ev.see + 0.3), tip = over(t, ev.touch + 0.1, ev.warm - 0.1) * (1 - over(t, ev.warm, ev.warm + 0.2)), on2 = over(t, ev.on, ev.on + 0.5), past = over(t, ev.last, ev.last + 0.7);
+    on([mixes(H[2][0], ha + 0.12, walk), mixes(0, hr, walk)], beam);
+    if (!kit.leading) beam.lerp(on([ha + 0.5, hr + 0.06], to), tip).lerp(on(other, to), on2).lerp(on(last, to), over(t, ev.on + 0.45, ev.last)).lerp(on([last[0] + 1.3, 0.1], to), past);
+    beam.x += 0.03 * Math.sin(c * 2.3) * (1 - on2);
+    const k = over(c, 0, 0.3);
+    torch(beam, 0, k, 0.8);
+    show.light(beam.z - stop.z, stop.x - beam.x, 1.15 * k, 0.55);
+    show.steam = 0.3 + 0.45 * over(t, ev.touch, ev.warm + 0.2) * (kit.leading ? 0 : 1);
+    kit.lit(0xe0d0b0, 0.004 * k);
+    // One slow move: from behind the clothes, along beside them on the side of that hand, and round before them, low, with the whole way they came behind.
+    const A = (a, r, y) => [r, y, -a], all = lead + kit.len(), w = lead + ev.kneel;
+    Object.assign(show.close, glide(kit.short()
+      ? [[0, A(0.35, 0.25, 0.75), A(0.8, 2.3, 1.5)], [w, A(0.85, 0.4, 0.38), A(1.35, 1.95, 1.3)], [all, A(0.75, 0.28, 0.8), A(2.6, 1.5, 1.4)]]
+      : [[0, A(-1.6, 0.2, 0.5), A(-3.42, 0.95, 1.5)], [w * 0.55, A(-0.05, 0.25, 0.78), A(-1.6, 2.3, 1.55)], [w, A(0.85, 0.36, 0.4), A(1.05, 1.95, 1.2)], [lead + ev.warm, A(0.85, 0.32, 0.5), A(1.9, 1.6, 1.2)], [lead + ev.up + 0.35, A(0.75, 0.25, 0.88), A(2.75, 1.45, 1.4)], [all, A(0.7, 0.2, 0.9), A(3.3, 1.05, 1.4)]], c));
+    if (kit.leading) return;
+    show.beat = t;
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.35 }); });
+    kit.once('touch', () => { kit.sound('atk-press', { gain: 0.25 }); });
+    kit.once('warm', () => { kit.sound('atk-gasp', { gain: 0.6 }); beat?.stop(0.3); beat = kit.sustain('heartbeat', { gain: 0.55 }); });
+    if (t > kit.len() - 0.5) beat?.stop(0.8);
+  };
+}
+
+export const FIND_ACTS = { findHooves, findTread, findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes, findWards, findChanged };
