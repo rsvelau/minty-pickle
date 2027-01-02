@@ -154,7 +154,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | SY Torn Open From Above | approved 2027-01-01 |
 | BN Bones Picked Clean | approved 2027-01-01 |
 | BU Scorched Room | approved 2027-01-01 (and SC Spontaneous Combustion, kept as a spare) |
-| SM A Dismantled Engine | built with its scene, awaiting approval |
+| SM A Dismantled Engine | approved 2027-01-02 |
 
 ## Palette
 
