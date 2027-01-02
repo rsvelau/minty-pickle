@@ -737,6 +737,44 @@ function findEngine(kit) {
   };
 }
 
+// A Wall of Missing Posters: along it with the light, from the oldest. The newest has folded down over itself; they lift it by its top edge and
+// press it flat. It is a picture of them. They let go as if it burned; it comes slowly down again; and they turn round, to whoever put it up.
+function findPosters(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3(), palm = new THREE.Vector3();
+  const [px, py] = show.hand, W = show.back, led = out.lead ?? leadOf(kit.sight, kit.short()), on = (x, y, v, z = W) => v.set(stop.x - x, y, stop.z - z), wall = stop.z - W;
+  // One move: along the faces, to the last; in on it, as it is lifted; and out into the road again, to see them with their back to it.
+  const q = ev.snatch / 3.7, K = (t, at, from) => [t, [px + at[0], at[1], W + at[2]], [px + from[0], from[1], W + from[2]]];
+  const SHOT = [K(-led, [-1.0, 1.32, 0.1], [1.05, 1.62, 2.1]), K(0.8 * q, [-0.35, 1.4, 0.1], [0.98, 1.62, 1.75]), K(2.3 * q, [-0.1, 1.53, 0.05], [0.62, 1.62, 1.15]), K(3.4 * q, [-0.06, 1.57, 0.03], [0.4, 1.6, 1.0]), K(4.6 * q, [-0.2, 1.46, 0.25], [0.35, 1.58, 1.95]), K(6.1 * q, [-0.3, 1.42, 0.3], [-0.2, 1.52, 2.9])];
+  const TALL = [...SHOT.slice(0, 4), K(4.6 * q, [-0.36, 1.46, 0.25], [0.2, 1.58, 1.95]), K(6.1 * q, [-0.52, 1.4, 0.3], [-0.42, 1.5, 2.9])];      // (a phone held upright: on them, at the end)
+  const film = (c) => { Object.assign(show.close, glide(SHOT, c)); show.closeTall = glide(TALL, c); };
+  let beat = null, seen = false, had = 0;
+  Object.assign(show, { beat: 0, zoom: 1, lift: 0, swing: 0 });
+  return (dt, t) => {
+    if (kit.leading) {
+      come(kit, t); const x = px - 1.35 + 0.75 * clamp(t / led); torch(on(x, 1.42, beam), 0, 0.9); show.light(x, 1.42, 0.8, 0.7); show.dim = 0.2; film(t - led); return;
+    }
+    show.beat = t; film(t); show.dim = 0.2;
+    const round = over(t, ev.behind, ev.round), back = 0.3 * over(t, ev.snatch, ev.snatch + 0.4);
+    come(kit, t, back); if (round > 0) kit.place(-back, 0, -Math.PI * 0.8 * round, true);
+    if (!seen && t >= ev.face) { seen = true; show.who(kit.likeness({ turn: -0.17, tip: 0.17 })); }      // (as they are, now that they stand before it)
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('take', () => { kit.sound('rustle', { gain: 0.6, rate: 0.8 }); });
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    kit.once('fall', () => { kit.sound('rustle', { gain: 0.5, rate: 0.65 }); });
+    if (t > kit.len() - 0.4) beat?.stop(0.5);
+    // Its top edge goes where their hand does, till it is flat; and comes away again by itself, slowly, and then all at once.
+    if (t < ev.fall) {
+      kit.where('R', palm); const out_ = Math.max(0.01, wall - palm.z), angle = Math.atan2(out_, palm.y - show.hinge[0]);
+      const held = clamp(1 - angle / show.hung), k = over(t, ev.take - 0.1, ev.take + 0.15); had = Math.max(had, held * k); show.lift = had + (1 - had) * over(t, ev.flat - 0.25, ev.flat);
+    } else { const s = clamp((t - ev.fall) / (ev.down - ev.fall)); show.lift = 1 - s ** 2.4; show.swing = s >= 1 ? 0.3 * Math.sin((t - ev.down) * 11) * Math.exp(-(t - ev.down) * 4) : 0; }
+    // The light: on to the wet one, and steady on it; then round with them, over the road, one way and the other.
+    const k = over(t, 0, ev.face), x = px - 0.6 + 0.6 * k, sway = Math.sin((t - ev.round) * 2.3) * over(t, ev.round, ev.round + 0.3);
+    on(x, 1.42 + (py - 1.42) * k, beam).lerp(to.set(0.9 * sway - 2.0, 0.05, -2.2), round);
+    torch(beam, 0, 1, 0.5); show.light(x, 1.42 + (py - 1.42) * k, 0.8 * (1 - 0.7 * round), 0.7);
+    kit.lit(0xffe4c0, 0.02 * over(t, ev.take, ev.flat) + 0.004 * round);
+  };
+}
+
 // Scorched Room: the light goes along the burn to the corner, and comes back along it. A hand held near the wall: it is hot. The paper
 // they have it over lets go at the top, and rolls down; there is a hole behind, and the wires. Fire runs along the edges once more.
 function findScorch(kit) {
@@ -1024,4 +1062,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };

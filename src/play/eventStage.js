@@ -205,7 +205,7 @@ export function createEventStage({ group, characters, terrainify, sound = () => 
       // Where their head is; how long the clip on now is.
       head: (out) => { const h = ch.aimBones?.head; return h ? kit.where(h, out) : out.set(0, 1.6, 0); },
       len: () => ch.actions[clip].getClip().duration,
-      name, likeness: () => likeness?.() ?? null,
+      name, likeness: (photo) => likeness?.(photo) ?? null,
       // A sound that lasts until something in the scene (or the scene itself) ends it: .stop(seconds to fade).
       sustain: (name, opts) => { const s = sound(name, opts); if (s) own.push(() => s.stop(0.15)); return { stop: (fade) => s?.stop(fade) }; },
       loose: () => part(sight.loose, sight.words.loose),

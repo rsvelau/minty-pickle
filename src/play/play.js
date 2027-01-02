@@ -2064,7 +2064,7 @@ export function createPlay({
     if (w.hides) { a.at.copy(hz.feet); f.fig.position.copy(a.at); f.fig.rotation.y = a.face; }
     const lead = w.id === FIND && w.out.lead ? { clip: 'Walk', secs: w.out.lead, rate: strideTimeScale(paceOf(w.sight), ch.stride, ch.actions.Walk.getClip().duration) } : null;
     const scene = eventStage.start({ id: w.id, ch, lead, at: a.at, yaw: a.face, sight: w.sight, clip, hold: w.hides || w.board ? null : OFFERS[w.id]?.clips.hold, then: w.id === ATTACK ? attackClips(w.sight, w.out, short).slice(1) : w.hides ? [offerClip(w.id, 'use', true)] : [],
-      name: g()?.players[w.seat]?.name, likeness: () => likeness(a, ch), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: w.board ? truckView.obj?.open : hz?.open, level: hz?.level, eye: camera, out: w.out, on: (name) => scenes.cur && happened(scenes.cur, name) });
+      name: g()?.players[w.seat]?.name, likeness: (photo) => likeness(a, ch, photo), far: hz ? Math.hypot(hz.at.x - a.at.x, hz.at.z - a.at.z) / m(1) : undefined, open: w.board ? truckView.obj?.open : hz?.open, level: hz?.level, eye: camera, out: w.out, on: (name) => scenes.cur && happened(scenes.cur, name) });
     if (!scene) { w.out.clue?.end(); if (w.home) Object.assign(a, w.home); flushScene(w); w.onEnd?.(); return; }
     f.fig.rotation.y = a.face;
     const torch = f.fig.userData.torch;
@@ -2147,26 +2147,35 @@ export function createPlay({
   }
   // Their own head and shoulders as they stand, on a canvas (the Haunted Portrait's curse): only them, in the scene's own
   // light, brought up to where a face reads and flattened to a painter's few tones.
-  function likeness(a, ch) {
+  // `photo`: as a camera with a flash has them ({ turn, tip }: the way their head is, from straight ahead and level), in all its tones.
+  function likeness(a, ch, photo = null) {
     const W = 200, H = 264, LAYER = 5, head = ch.aimBones?.head;
     if (!head || !renderer) return null;
     const at = head.getWorldPosition(new THREE.Vector3()), lift = terrainHeight(at.x, at.z, { bridge: true }), half = m(0.3);
     const eye = new THREE.OrthographicCamera(-half * (W / H), half * (W / H), half, -half, m(0.05), m(3));
-    eye.position.set(at.x + Math.sin(a.face) * m(1.2), at.y + lift + m(0.02), at.z + Math.cos(a.face) * m(1.2));
+    const face = a.face + (photo?.turn ?? 0);
+    eye.position.set(at.x + Math.sin(face) * m(1.2), at.y + lift + m(0.02) - m(1.2) * Math.sin(photo?.tip ?? 0), at.z + Math.cos(face) * m(1.2));
     eye.lookAt(at.x, at.y + lift + m(0.02), at.z);
     eye.layers.set(LAYER);
     const world = group.parent, put = [], bg = world.background, fog = world.fog, was = renderer.getRenderTarget(), rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.UnsignedByteType });
     world.traverse((o) => { if (o.isLight) put.push(o); });
     ch.root.traverse((o) => put.push(o));
+    const flash = [];
     const px = new Uint8Array(W * H * 4), alpha = renderer.getClearAlpha(), tone = renderer.toneMappingExposure;
     try {
       for (const o of put) o.layers.enable(LAYER);
+      if (photo) {      // (the lights there are, for one frame: as many as before, or every material would be compiled again)
+        let sun = null; for (const l of put) if (l.isLight) { flash.push([l, l.intensity, l.color.clone()]); if (l.isDirectionalLight && !sun) sun = l; else l.intensity *= l.isHemisphereLight || l.isAmbientLight ? 1 : 0; }
+        if (sun) { flash.sun = [sun, sun.position.clone(), sun.target.position.clone(), sun.shadow.intensity]; sun.intensity = 2.2; sun.color.set('#ffffff'); sun.shadow.intensity = 0; sun.position.copy(sun.target.position).add(eye.position).sub(at).add(new THREE.Vector3(m(0.5) * Math.cos(face), m(0.45), -m(0.5) * Math.sin(face))); sun.updateMatrixWorld(); }
+      }
       world.background = null; world.fog = null;
       renderer.setRenderTarget(rt); renderer.setClearAlpha(0); renderer.clear();
       renderer.render(world, eye);
       renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
     } finally {
       for (const o of put) o.layers.disable(LAYER);
+      for (const [l, k, c] of flash) { l.intensity = k; l.color.copy(c); }
+      if (flash.sun) { const [l, p, q, k] = flash.sun; l.position.copy(p); l.target.position.copy(q); l.shadow.intensity = k; l.updateMatrixWorld(); }
       world.background = bg; world.fog = fog;
       renderer.setRenderTarget(was); renderer.setClearAlpha(alpha); renderer.toneMappingExposure = tone;
       rt.dispose();
@@ -2179,7 +2188,8 @@ export function createPlay({
     const up = 0.62 / Math.max(2 / 255, lum[Math.floor(lum.length * 0.93)] / 255);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const s = ((H - 1 - y) * W + x) * 4, d = (y * W + x) * 4;
-      for (let k = 0; k < 3; k++) img.data[d + k] = Math.min(255, Math.round(Math.pow(Math.min(1, (px[s + k] / 255) * up), 1 / 2.2) * [16, 15, 13][k]) * 16);
+      if (photo) { const l = Math.pow(Math.min(1, (0.35 * px[s] + 0.5 * px[s + 1] + 0.15 * px[s + 2]) / 255 * up * 0.85), 1 / 1.7) * 255; img.data[d] = img.data[d + 1] = img.data[d + 2] = l; }
+      else for (let k = 0; k < 3; k++) img.data[d + k] = Math.min(255, Math.round(Math.pow(Math.min(1, (px[s + k] / 255) * up), 1 / 2.2) * [16, 15, 13][k]) * 16);
       img.data[d + 3] = px[s + 3];
     }
     q.putImageData(img, 0, 0);

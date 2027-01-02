@@ -155,6 +155,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | BN Bones Picked Clean | approved 2027-01-01 |
 | BU Scorched Room | approved 2027-01-01 (and SC Spontaneous Combustion, kept as a spare) |
 | SM A Dismantled Engine | approved 2027-01-02 |
+| VN A Wall of Missing Posters | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -641,12 +642,19 @@ says why each holder leaves it, so the picture can be checked against every one.
 
 ### VN A Wall of Missing Posters · `missingPosters` · 4 sets
 *Dozens of faces going back decades. The newest is still wet with paste.*
-- **Fits:** the takers of many: the Shambler (people vanish without a trace), the Pishtaco, the Kelpie.
-- **Place:** a street.
-- **Picture:** a noticeboard covered in MISSING posters. The oldest are brown, then cream, and one is fresh
-  white. A few torn ones lie on the ground.
-- **Wrong detail / beat:** the newest poster's corner peels and lifts, and it glistens with wet paste (continuous).
-- **Placeholder:** a board on two posts, eighteen aged posters, one fresh one with a peeling corner.
+- **Fits:** the takers of many: the Shambler, the Pishtaco, the Kelpie, the Hidebehind. All it says is that people have been going missing here for a very
+  long time; nothing on a poster says how, or what.
+- **Place:** a street, at the back of a sidewalk (`curb`: discoveries.js): a side where the road doesn't go on, best with no window or door behind it; clear of a door
+  if there is one; across a corner at a crossing.
+- **How did it get there?** Old plywood hoarding, where people have always pasted notices.
+- **Picture:** three grey boards on posts, sixty-odd sheets one over another: brown and worn almost blank at one end, whiter and whiter toward the other. Thirty-six
+  faces, drawn by their own light like bad photocopies (`faceOf`); nobody in the game. A few have come down on the sidewalk.
+- **Wrong detail:** the newest is so wet that its top half has come away and hangs over its own face. Paste runs down everything below it.
+- **Beat:** every 13 s a gust gets under the loose corners, each in its own time (no wave along the wall). The wet one only swings.
+- **Finding it:** they come along it with the light, from the oldest. They lift the sheet by its edge (it follows their hand) and press it flat: MISSING, their own
+  face, LAST SEEN TONIGHT. They snatch the hand away, it comes slowly down again, and they turn round to the street with the light, their back to all those faces.
+  The photograph is of whoever is there (`kit.likeness({ turn, tip })`), taken by the night's own lights moved for one frame. One slow camera move.
+  Sounds: `rustle`, `heartbeat`, `atk-gasp`.
 
 ### CP Pavement Cracked by Footsteps · `crackedPavement` · 3 sets
 *A line of cracks in the asphalt, one stride apart, left by something far too heavy.*

@@ -294,8 +294,16 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
       if (up) g.rotation.y = Math.PI / 2;
       if (CLUES[d.visual].tail && (up ? !open(4) : !open(8))) g.rotation.y += Math.PI;      // (the way its tail lies, the road must go on)
     }
+    // At the back of a sidewalk: a side of the street where the road doesn't go on, best with no window or door behind (`byDoor`: there is one). At a crossing, across a corner.
+    let byDoor = false;
+    if (CLUES[d.visual]?.curb && grid?.cells[d.cell]?.sub === 'street') {
+      const { x, y } = grid.coords(d.cell), mask = streetMask(grid, x, y), worth = (t) => (!t || t === 'wall' ? 0 : isDoor(t) ? 2 : 1);      // (north first, where the board is usually seen from)
+      const shut = sidesOf(grid, d.cell).filter((_, n) => !(mask & (1 << n))).sort((p, q) => worth(p.type) - worth(q.type))[0];
+      g.rotation.y = shut ? Math.atan2(-shut.dx, -shut.dy) : Math.PI / 4; byDoor = !!shut && isDoor(shut.type);
+    }
     const cellOf = (i) => (grid && i >= 0 && i < grid.cells.length ? grid.cells[i] : null);
     const ctx = { indoor: cellOf(d.cell)?.area === 'indoor', edge: edge?.type ?? null, door: !!edge && isDoor(edge.type), toward: !!anchor?.toward, sub: cellOf(d.cell)?.sub ?? null, floor: (grid && BUILDING_TYPES[typeAt(grid, d.cell)]?.floor) ?? cellOf(d.cell)?.sub ?? null };
+    ctx.byDoor = byDoor;
     ctx.wallLook = wallShown.look?.(d.cell);      // (the finish of this room's walls)
     if (d.pond) { ctx.long = d.pond.cells.length; anim.pond = d.pond.cells; decal.visible = false; }
     ctx.floorTint = SUB_LOOK[ctx.floor]?.unlit;

@@ -194,6 +194,7 @@ export const SHOTS = {
   'find-sky': { turns: [-1.95, -2.2, -1.7, -2.45, 2.3, 2.05, 2.55, 1.8], up: 0.95, size: 1.45, ahead: 0.6, left: -0.2, over: 0.4, wide: 1.6, exposure: 1.4 },
   'find-bones': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 0.95, size: 1.4, ahead: 0.75, left: 0.15, over: 0.4, wide: 1.6, exposure: 1.45 },
   'find-engine': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 1.3, size: 1.9, ahead: 0.6, left: 0, over: 0.5, wide: 1.8, exposure: 1.5 },
+  'find-posters': { turns: [-2.3, -2.5, -2.05, -2.7, 2.3, 2.5, 2.05, 2.7], up: 1.45, size: 1.12, ahead: 0.5, left: 0, exposure: 1.9 },
   'find-scorch': { turns: [-2.3, -2.5, -2.05, -2.7, 2.3, 2.5, 2.05, 2.7], up: 1.4, size: 1.6, ahead: 0.5, left: 0, exposure: 2.1 },
   'find-burn': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 0.95, size: 1.4, ahead: 0.75, left: 0.15, over: 0.4, wide: 1.6, exposure: 1.45 },
   'find-shoe': { turns: [-2.3, 2.3, -2.05, 2.05, -2.6, 2.6, -1.8, 1.8], up: 0.7, size: 1.3, ahead: 0.7, left: 0, over: 0.35, wide: 1.7, exposure: 1.5 },

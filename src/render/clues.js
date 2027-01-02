@@ -52,6 +52,7 @@ import { pickedBones } from './clues/pickedBones.js';
 import { coldBurn } from './clues/coldBurn.js';
 import { scorchedRoom } from './clues/scorchedRoom.js';
 import { heapedEngine } from './clues/heapedEngine.js';
+import { missingPosters } from './clues/missingPosters.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -295,39 +296,8 @@ export const CLUES = {
   // SM A Dismantled Engine: a car with nothing under its hood, and all that was there set out in rows in front of it, running. Beat: it stops dead, and catches again.
   heapedEngine,
 
-  // VN A Wall of Missing Posters: dozens of faces going back decades, the newest still wet with paste. Beat: the
-  // newest one's corner peels and lifts, and it glistens.
-  missingPosters: {
-    paint(g, r) {
-      g.fillStyle = 'rgba(210,200,170,0.45)';
-      for (let k = 0; k < 10; k++) { g.save(); g.translate(70 + r() * 120, 140 + r() * 70); g.rotate(r() * 6.3); g.fillRect(-7, -9, 14, 18); g.restore(); }
-    },
-    prop(k, P) {
-      const poster = (name, paper, ink) => k.tex(`poster-${name}`, 64, 88, (g) => {
-        g.fillStyle = paper; g.fillRect(0, 0, 64, 88);
-        g.fillStyle = ink; g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillText('MISSING', 32, 13);
-        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(14, 18, 36, 38);
-        g.fillStyle = ink; g.beginPath(); g.arc(32, 33, 8, 0, TAU); g.fill(); g.fillRect(20, 43, 24, 13);
-        for (let l = 0; l < 4; l++) g.fillRect(10, 62 + l * 6, 44 - (l % 2) * 10, 2);
-      });
-      const kinds = [poster('old', '#b49a64', '#3a2a14'), poster('mid', '#d6caa4', '#2a2218'), poster('new', '#f4f2ec', '#101010')];
-      k.box(P, k.lit('#5a3e28'), 2.4, 1.8, 0.1, 0, 0.6, -0.05);                         // the board
-      k.box(P, k.lit('#4a3020'), 0.12, 2.6, 0.12, -1.0, 0, -0.1); k.box(P, k.lit('#4a3020'), 0.12, 2.6, 0.12, 1.0, 0, -0.1);
-      let n = 0;
-      for (let row = 0; row < 3; row++) for (let col = 0; col < 6; col++) {
-        const kind = (row * 6 + col) % 7 === 0 ? 1 : (row + col) % 3 === 0 ? 1 : 0;
-        k.plane(P, k.texMat(kinds[kind]), 0.36, 0.5, -0.95 + col * 0.38 + (row % 2) * 0.04, 0.95 + row * 0.52, 0.01 + n++ * 0.0006, 0, 0, Math.sin(row * 3 + col) * 0.08);
-      }
-      const fresh = k.group(P, 0.25, 1.48, 0.03);
-      const sheet = k.plane(fresh, k.texMat(kinds[2], { emissive: '#000000' }), 0.4, 0.55, 0, 0, 0);
-      const corner = k.group(fresh, 0.2, -0.275, 0);
-      k.plane(corner, k.lit('#f4f2ec', { side: THREE.DoubleSide }), 0.14, 0.14, -0.07, 0.07, 0);
-      return (t) => {
-        corner.rotation.y = -0.2 - 0.6 * (0.5 + 0.5 * Math.sin(t * 1.6));
-        const g = Math.max(0, Math.sin(t * 0.9)) ** 8 * 0.35; sheet.material.emissive.setRGB(g, g, g);
-      };
-    },
-  },
+  // VN A Wall of Missing Posters: hoarding pasted over with decades of them; the newest hangs half off, wet. Beat: a gust in the loose corners.
+  missingPosters,
 
   // CP Pavement Cracked by Footsteps: a line of cracks one stride apart, from something far too heavy. Beat: the
   // footfalls land again, one after another, each a jolt and a puff of grit.
