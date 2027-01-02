@@ -179,13 +179,15 @@ test('broken glass is found from the side they are on', () => {
   for (const [area, id] of [['indoor', 'glass-in'], ['outdoor', 'glass-out']]) for (const n of [0, 1, 2]) assert.equal(findFor('observation', 'GL', n, area).id, id);
 });
 
-test('A Dismantled Engine: nothing in it moves until a hand is put to the heap; then the top of it slides, once, and it lies still', async () => {
+test('A Dismantled Engine: nothing in it moves until a hand is put to the heap; then the top of it slides, once, and it lies still; and the camera is one slow move', async () => {
   const [sight] = FINDS.SM;
   for (const short of [false, true]) {
-    const { chars, ch } = await someone(), ev = ch.events.Find_Engine, group = new THREE.Group(), { show } = buildClue(createClueKit(), 'heapedEngine', { sub: 'street' }).ctx, stop = stopsFor(sight, show)[0];
-    const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} }).start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip: 'Find_Engine', short, lead: { clip: 'Walk', secs: leadOf(sight, short) }, out: { clue: { show, stop, away: 0.6 } } }), seen = []; group.add(ch.root);
-    while (!scene.over) { ch.update(0.05); scene.tick(0.05); if (show.beat !== null) seen.push([show.beat, show.slip]); }
+    const { chars, ch } = await someone(), clip = findClip(sight, short), ev = ch.events[clip], group = new THREE.Group(), { show } = buildClue(createClueKit(), 'heapedEngine', { sub: 'street' }).ctx, stop = stopsFor(sight, show)[0];
+    const scene = createEventStage({ group, characters: { ...chars, propPart: () => null }, terrainify: () => {} }).start({ id: FIND, ch, at: new THREE.Vector3(), yaw: 0, sight, clip, lead: { clip: 'Walk', secs: leadOf(sight, short) }, out: { clue: { show, stop, away: 0.6 } } }), seen = [], eye = []; group.add(ch.root);
+    while (!scene.over) { ch.update(0.05); scene.tick(0.05); eye.push([...show.close.from, ...show.close.at]); if (show.beat !== null) seen.push([show.beat, show.slip]); }
+    const went = eye.slice(1).map((e, i) => Math.hypot(...e.slice(0, 3).map((v, j) => v - eye[i][j]))), turned = went.slice(1).map((d, i) => Math.abs(d - went[i]));
+    assert.ok(Math.max(...went) < (short ? 0.16 : 0.1), `no cut and no rush (${Math.max(...went).toFixed(3)} m in a twentieth of a second)`); assert.ok(Math.max(...turned) < (short ? 0.05 : 0.025), `no jerk (${Math.max(...turned).toFixed(3)})`);
     assert.ok(seen.filter(([t]) => t < ev.slip).every(([, slip]) => slip === 0), 'dead still');
-    if (!short) assert.ok(seen.filter(([t]) => t > ev.slip + 0.55).every(([, slip]) => slip === 1), 'it has slid, and lies there');
+    assert.ok(seen.filter(([t]) => t > ev.slip + 0.55).every(([, slip]) => slip === 1), 'it has slid, and lies there');
   }
 });

@@ -688,20 +688,33 @@ function findBurn(kit) {
   function behind(k) { return { at: blend([0.05, 0.95, 0.65], [0.12, 0.98, 0.5], k), from: blend([2.1, 1.35, 2.5], [1.85, 1.35, 2.15], k) }; }
 }
 
+// One unbroken move of the camera through `keys` ([seconds, at, from], in order): it never stops on the way, and never jumps.
+function glide(keys, c) {
+  const n = keys.length, i = Math.max(0, Math.min(n - 2, keys.findLastIndex(([w]) => w <= c))), [w0] = keys[i], [w1] = keys[i + 1], h = w1 - w0, u = clamp((c - w0) / h);
+  const of = (part) => keys[i][part].map((a, j) => {
+    const b = keys[i + 1][part][j], speed = (q) => (q === 0 || q === n - 1 ? 0 : (keys[q + 1][part][j] - keys[q - 1][part][j]) / (keys[q + 1][0] - keys[q - 1][0]));
+    return (2 * u ** 3 - 3 * u * u + 1) * a + (u ** 3 - 2 * u * u + u) * h * speed(i) + (3 * u * u - 2 * u ** 3) * b + (u ** 3 - u * u) * h * speed(i + 1);
+  });
+  return { at: of(1), from: of(2) };
+}
 // A Dismantled Engine: over the side of a car with its lamps on, with the light: nothing in it. It is beside them, in heaps. Their light
 // goes from one to the next: like with like. They go down to the pistons and put a hand out; the top one slides, and the hand comes back wet.
 function findEngine(kit) {
   const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3();
-  const on = ([a, r, y], v) => v.set(stop.x - r, y, a + stop.z), blend = (A, B, k) => A.map((x, i) => x + (B[i] - x) * k);
+  const on = ([a, r, y], v) => v.set(stop.x - r, y, a + stop.z), led = out.lead ?? leadOf(kit.sight, kit.short());
   // Where they go down to it: [right, along] of the clue.
   const DOWN = [0.36, 0.0], dx = stop.x - DOWN[0], dz = DOWN[1] + stop.z;
+  // One shot: over the heaps, which are under it and out of sight, at the car; back and down, as they turn, to find them; and slowly in on the block.
+  // (The short version plays the same, quicker: `q`.)
+  const q = ev.up / 4.45, SHOT = [[-led, [-0.5, 1.0, -0.35], [2.0, 1.8, 0.75]], [0.9 * q, [-0.35, 0.92, -0.75], [1.75, 1.75, 0.35]], [3.1 * q, [0.8, 0.56, -0.3], [2.9, 1.95, 1.85]], [4.6 * q, [0.92, 0.64, -0.5], [2.85, 1.8, 1.75]], [6.1 * q, [1.2, 0.46, -1.0], [2.4, 1.4, 1.0]]];
+  const TALL = [...SHOT.slice(0, 3), [4.6 * q, [1.0, 0.55, -0.55], [2.85, 1.8, 1.7]], [6.1 * q, [1.35, 0.42, -1.0], [2.5, 1.55, 1.0]]];      // (a phone held upright: further over, to have the block in)
   let beat = null;
   Object.assign(show, { beat: 0, zoom: 1, slip: 0, lamps: 0.9 });
   return (dt, t) => {
     if (kit.leading) {
-      const k = clamp(t / (out.lead ?? leadOf(kit.sight, kit.short())));
+      const k = clamp(t / led);
       come(kit, t); torch(on(show.bay, beam), 0, 0.75 * k); show.light(show.bay[1], show.bay[0], 0.7 * k, 0.7); show.dim = 0.2;
-      Object.assign(show.close, { at: [-1.65, 0.95, -0.8], from: blend([0.25, 1.65, 2.85], [0.2, 1.6, 2.6], k) }); show.closeTall = { at: [-0.7, 0.95, -0.8], from: [1.0, 1.7, 3.1] };
+      Object.assign(show.close, glide(SHOT, t - led)); show.closeTall = glide(TALL, t - led);
       return;
     }
     show.beat = t;
@@ -720,13 +733,7 @@ function findEngine(kit) {
     torch(beam, 0, 1, 0.55);
     show.light(beam.z - stop.z, stop.x - beam.x, 0.85 - 0.2 * block, 0.7); show.dim = 0.25;
     kit.lit(0xffb765, 0.014 * show.lamps * over(t, ev.turn, ev.face));
-    // In from across the bay, on their face; over the heaps, as they turn to them; down by the hand; and in on the block, to end.
-    const c = show.close, tall = show.closeTall = { at: null, from: null };
-    if (t < ev.turn) { const k = over(t, 0, ev.turn); c.at = [-0.78, 1.02, -0.7]; c.from = blend([0.52, 1.58, -2.8], [0.45, 1.5, -2.62], k); tall.at = [-0.38, 1.0, -0.4]; tall.from = [0.5, 1.6, -2.85]; return; }
-    const near = over(t, ev.kneel - 0.1, ev.slip) * (1 - over(t, ev.slip + 0.15, ev.wet + 0.1)), push = over(t, ev.block - 0.25, kit.len() + 0.1);
-    c.at = blend(blend([0.98, 0.5, -0.3], [0.78, 0.5, 0.0], near), [1.4, 0.3, -1.2], push);
-    c.from = blend(blend([3.2, 2.1, 2.2], [2.3, 1.25, 1.6], near), [2.0, 1.05, 0.3], push);
-    tall.at = c.at; tall.from = c.from;
+    Object.assign(show.close, glide(SHOT, t)); show.closeTall = glide(TALL, t);
   };
 }
 

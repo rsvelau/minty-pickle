@@ -636,6 +636,8 @@ says why each holder leaves it, so the picture can be checked against every one.
 - **Finding it** (`findEngine`, clip `Find_Engine`, 7.5 s): they lean in over the side of the car with the light: there is no engine in it. They turn; the
   light goes from heap to heap. They go down and put a hand out to the pistons; the top one slides, they snatch the hand back, and their palm is wet.
   Up and away from it, the light on the block, and in on that. Sounds: `parts-slide`, `heartbeat`, `atk-gasp`.
+- **Camera** (the designer: the first one was "really jerky"): one unbroken, slow move (`glide` in `findActs.js`), no cuts, never in and out again. It starts over the
+  heaps, looking past them at the car, and comes back to find them as they turn. Prefer this for new scenes; a move's times must follow the short version's too.
 
 ### VN A Wall of Missing Posters · `missingPosters` · 4 sets
 *Dozens of faces going back decades. The newest is still wet with paste.*
