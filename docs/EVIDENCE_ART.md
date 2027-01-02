@@ -156,7 +156,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | BU Scorched Room | approved 2027-01-01 (and SC Spontaneous Combustion, kept as a spare) |
 | SM A Dismantled Engine | approved 2027-01-02 |
 | VN A Wall of Missing Posters | approved 2027-01-02 |
-| CP Pavement Cracked by Footsteps | built with its scene, awaiting approval |
+| CP Pavement Cracked by Footsteps | approved 2027-01-02 |
 
 ## Palette
 
