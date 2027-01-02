@@ -55,6 +55,7 @@ import { heapedEngine } from './clues/heapedEngine.js';
 import { missingPosters } from './clues/missingPosters.js';
 import { stampedRoad } from './clues/stampedRoad.js';
 import { marshLights } from './clues/marshLights.js';
+import { tornWards } from './clues/tornWards.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
 import { hoofWall } from './clues/hoofWall.js';
@@ -307,46 +308,8 @@ export const CLUES = {
   // HF Hoofprints From Nowhere: a line of them, as regular as any horse's; followed back, it comes down a wall. Beat: mud slides off one.
   hoofprints: hoofWall,
 
-  // WD Wards Torn Down: charms torn from the board's own doorframe, a salt line scattered across the threshold, fresh
-  // letters chalked on the wall beside it in a script no one here reads. Beat: a torn charm flutters; the chalk
-  // glows, faintly, and fades.
-  tornWards: {
-    on: 'door',
-    paint(g, r) {
-      g.fillStyle = 'rgba(240,240,235,0.75)';   // the salt line, just inside the door: broken in the middle
-      for (let k = 0; k < 120; k++) {
-        const x = 40 + k * 1.5 + (r() - 0.5) * 4, gap = x > 110 && x < 150;
-        if (!gap || r() < 0.15) { g.beginPath(); g.arc(x, 16 + (r() - 0.5) * (gap ? 30 : 5), 1.4, 0, TAU); g.fill(); }
-      }
-    },
-    prop(k, P, c) {
-      const W = c.wall;
-      const charm = k.tex('charm', 32, 96, (g) => {
-        g.fillStyle = '#d8b84a'; g.fillRect(0, 0, 32, 96);
-        g.strokeStyle = '#a01818'; g.lineWidth = 2;
-        for (let l = 0; l < 6; l++) { g.beginPath(); g.moveTo(8, 10 + l * 14); g.lineTo(24, 14 + l * 14); g.lineTo(10, 20 + l * 14); g.stroke(); }
-      });
-      const charmMat = k.texMat(charm, { emissive: '#4a3c12' });   // paper catches what light there is
-      const post = DOOR_U / 2 + 0.06;
-      k.plane(W, charmMat, 0.1, 0.36, c.hingeX + Math.sign(c.hingeX) * 0.06, 1.6, CASING_FACE, 0, 0, 0.1);   // the one left
-      const torn = k.group(W, c.latchX + Math.sign(c.latchX) * 0.06, 1.9, CASING_FACE);
-      k.plane(torn, charmMat, 0.1, 0.24, 0, -0.12, 0);
-      k.plane(P, charmMat, 0.14, 0.42, 0.3, GROUND, 0.9, -Math.PI / 2, 0, 0.7);                               // and one on the floor
-      const chalk = k.tex('chalk', 64, 128, (g) => {
-        g.strokeStyle = 'rgba(240,240,255,0.95)'; g.lineWidth = 2.2; g.lineCap = 'round';
-        for (let l = 0; l < 5; l++) {
-          const y = 14 + l * 24;
-          g.beginPath(); g.moveTo(14, y); g.lineTo(26, y + 10); g.lineTo(38, y); g.moveTo(44, y + 2); g.arc(48, y + 8, 6, 3.5, 1.5); g.stroke();
-        }
-      });
-      const glyphs = [-1, 1].map((s) => k.plane(W, k.texMat(chalk, { emissive: '#000000', color: '#ffffff' }), 0.45, 0.9, s * (post + 0.55), 1.2, WALL_FACE + 0.01));
-      k.box(P, k.lit('#7a7a74'), 0.12, 0.05, 0.12, -0.3, GROUND, 0.55); k.box(P, k.lit('#7a7a74'), 0.1, 0.05, 0.09, -0.15, GROUND, 0.65, 0, 0.7);   // a hagstone in pieces
-      return (t) => {
-        torn.rotation.x = 0.3 * Math.sin(t * 3.1) * Math.sin(t * 0.7);
-        const g = 0.25 * (0.5 + 0.5 * Math.sin(t * 0.8)); glyphs.forEach((p) => p.material.emissive.setRGB(g * 0.8, g * 0.8, g));
-      };
-    },
-  },
+  // WD Wards Torn Down: charms ripped off a door, the salt swept open, and a letter chalked where each one hung. Beat: the last one strains off the door.
+  tornWards,
 };
 
 // Build a clue's prop at cell scale: returns { group, tick, ctx }. ctx: where it stands (see the top of this file);

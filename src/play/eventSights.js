@@ -181,6 +181,7 @@ export const SHOTS = {
   'find-glass-in': { turns: [2.55, -2.55, 2.3, -2.3, 2.8, -2.8, 2, -2], up: 1.3, size: 1.2, ahead: 0.7, left: 0.3 },
   'find-shrine': { turns: [2.3, 2.55, 2.0, 2.8, 1.7, 1.35, -2.4, -2, -1.6, 1], up: 1.0, size: 1.12, ahead: 0.75, left: 0, over: 0.3, wide: 1.3, exposure: 1.5 },
   'find-bed': { turns: [-1.95, -1.75, -2.2, -1.55, 2.0, 1.7, -2.5, 2.4], up: 0.85, size: 1.15, ahead: 0.55, left: 0.2, over: 0.5, wide: 1.35, exposure: 1.7 },
+  'find-wards': { turns: [2.35, 2.1, 2.6, 1.85, -2.35, -2.1, -2.6, -1.85], up: 1.1, size: 1.2, ahead: 0.35, left: 0, exposure: 1.5 },
   'find-hair': { turns: [1.9, 1.75, 2.05, 2.25, -1.9, -2.1, -1.75, -2.3], up: 1.0, size: 1.12, ahead: 0.35, left: 0, wide: 0.75 },
   'find-flies': { turns: [2.35, 2.1, 2.6, 1.85, -2.35, -2.1, -2.6, -1.85], up: 0.95, size: 1.15, ahead: 0.35, left: 0 },
   'find-frost': { turns: [-2.3, -2.5, -2.05, -2.7, -1.85, -2.9, 2.3, 2.5, 2.05, 2.7], up: 1.4, size: 1.45, ahead: 0.6, left: -0.1, exposure: 1.4 },

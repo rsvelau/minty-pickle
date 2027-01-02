@@ -93,7 +93,7 @@ export const OBSERVATIONS = {
   HF: { label: 'Hoofprints From Nowhere', visual: 'hoofprints', place: 'outsideWall',
     text: 'An even line of hoofprints, as if a horse had walked away from a blank wall. It did not start there. The prints come down the wall, from the top.' },
   WD: { label: 'Wards Torn Down', visual: 'tornWards', place: 'door',
-    text: 'Charms torn from a doorframe, its salt line scattered. Beside it, fresh chalk letters in a script no one here can read.' },
+    text: 'Charms ripped off a door, and the salt before it swept aside by a hand. Where each one hung, someone has chalked a letter in a script no one here can read.' },
 };
 
 // Made, but on no monster's card yet, so never dealt: the designer keeps it for monsters to come (2027-01-01). A monster that leaves it

@@ -374,6 +374,16 @@ def find_hooves():
             (2.8, s(5, (30, 12), k=0.5)), (3.2, s(6, (28, 10), k=0.6)), (3.5, s(6, (18, 10), k=0.6)), (3.85, s(2, (0, 10), k=0.8, L=LIT(0.0, -0.1, 0.38))), (4.1, b("L", -5, (-10, 8), k=1.4)), (4.5, b("L", -6, (-20, 8), k=1.2, L=UPLIT())), (5.0, b("L", -7, (-30, 8), k=1.1, L=UPLIT(0.04))), (5.5, b("L", -7, (-32, 7), L=UPLIT(0.05))), (6.0, b("L", -7, (-32, 7), L=UPLIT(0.05)))]
 
 
+def find_wards():
+    """To the door, the light on what lies there, and up it. A hand out to the charm, to still it; it lifts, and the hand is back at their chest, and they are leaning away from it. A look along it, over their shoulder; and round, the light low and wide over the dark, one way and the other. The knock: a start, and round to the door again."""
+    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.06, -0.1, 0.28): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    b = lambda step, lean, look, R=CHEST, y=0.0, z=-0.05, k=0.9, L=LIT(0, -0.1, 0.36): _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 24, 22, 5)), L=L, R=R), k)
+    out = lambda y, z=1.38: ((-0.06, y, z), (0.1, 1, 0.25), (0.5, 0.2, -0.8), (-0.7, -0.4, -0.7))
+    return [(0.0, stand(4, (18, 0), L=LOW)), (0.4, s(8, (28, 0), L=LOW)), (0.8, s(4, (8, 6))), (1.15, s(3, (2, -3), out(0.34, 1.28))), (1.5, s(7, (2, 0), out(0.5), y=0.02)), (1.75, s(8, (1, 0), out(0.55, 1.4), y=0.03)), (1.95, s(6, (-2, 0), out(0.46, 1.4), k=0.9)),
+            (2.15, b("L", -12, (-4, 2), k=1.5)), (2.5, b("L", -10, (-4, 4), k=1.3)), (2.85, b("L", -6, (0, -28), k=1.1)), (3.1, b("L", -3, (4, -36), k=1.1)), (3.5, b("R", 4, (8, -8), y=0.02, k=1.1)), (3.9, b("R", 5, (8, 16), y=0.02, k=1.0)), (4.4, b("R", 5, (8, -18), y=0.02, k=1.0)),
+            (4.8, b("R", 4, (7, 0), y=0.02, k=1.0)), (4.95, b("R", -4, (0, 0), k=1.7)), (5.2, b("L", -6, (0, 24), k=1.5)), (5.5, b("L", -5, (0, 0), k=1.3)), (6.0, b("L", -3, (0, 0), k=1.1))]
+
+
 def find_posters():
     """Along to the last of them. Their hand to the edge of the sheet that hangs, out with it and up, and flat against the wall. They look at it; and nearer. The hand away as if it burned. Round, with their back to it: the light one way down the street, and the other."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.06, -0.06, 0.3): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -422,6 +432,7 @@ CLIPS = {
     "Find_Bones": (6.0, {"see": 0.2, "feet": 0.5, "second": 1.15, "third": 1.85, "heap": 2.5, "rock": 4.1, "back": 4.5, "short": 3.5}, find_bones),
     "Find_Scorch": (6.0, {"see": 0.25, "corner": 1.15, "reach": 1.65, "touch": 2.1, "peel": 2.3, "off": 2.58, "open": 3.0, "look": 3.45, "glow": 4.5, "short": 3.5}, find_scorch),
     "Find_Tread": (6.0, {"see": 0.65, "kneel": 1.3, "touch": 2.2, "still": 2.42, "crack": 3.05, "snatch": 3.25, "up": 3.7, "back": 4.2, "ahead": 4.75, "short": 3.5}, find_tread),
+    "Find_Wards": (6.0, {"reach": 1.3, "lift": 1.75, "snatch": 1.95, "behind": 2.95, "round": 3.5, "knock": 4.8, "start": 4.95, "face": 5.4, "short": 3.5}, find_wards),
     "Find_Hooves": (6.0, {"wall": 0.85, "left": 1.4, "right": 2.1, "behind": 2.75, "climb": 3.5, "start": 3.95, "top": 5.1, "crumb": 5.2, "short": 3.4}, find_hooves),
     "Find_Engine": (6.0, {"look": 1.42, "turn": 1.6, "face": 2.05, "rows": 2.1, "kneel": 2.85, "slip": 3.48, "wet": 3.95, "up": 4.45, "block": 5.0, "short": 3.5}, find_engine),
     "Find_Posters": (6.0, {"turn": 0.3, "face": 0.85, "see": 0.95, "take": 1.5, "flat": 2.5, "know": 2.8, "snatch": 3.7, "fall": 3.8, "down": 4.5, "behind": 4.3, "round": 4.8, "short": 3.5}, find_posters),

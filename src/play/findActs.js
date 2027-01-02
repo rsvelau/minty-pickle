@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { fade, halo, softBall } from './softLight.js';
 import { PACE, leadOf, paceOf } from './findSights.js';
+import { wardFalls } from '../render/clues/tornWards.js';
 
 const clamp = (u) => Math.min(1, Math.max(0, u));
 const ease = (u) => { const k = clamp(u); return k * k * (3 - 2 * k); };
@@ -1133,4 +1134,39 @@ function findHooves(kit) {
   };
 }
 
-export const FIND_ACTS = { findHooves, findTread, findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+// Wards Torn Down: the light from the charms at the foot of the door, up over the letters, to the one that still hangs. They put a hand out to it. Before they
+// touch it, it lifts off the door: straight out, past them, straining on its cord at the dark at their back. They turn round. Nothing. It drops, and knocks on the wood.
+function findWards(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3(), led = out.lead ?? leadOf(kit.sight, kit.short());
+  const FLOOR = 0.12, deep = stop.z - show.out, on = (x, y, v, z = deep) => v.set(stop.x - x, y - FLOOR, z), s = -show.side, q = ev.lift / 1.75;      // (s: toward its hinges, from where the latch's jamb isn't in the way)
+  // One move: in, to the charm beside them; and round by the wall, till what it points at is before us too.
+  const K = (t, [a, b, c], [x, y, z]) => [t * q, [a * s, b, c], [x * s, y, z]];
+  const SHOT = [K(-led / q, [0, 0.95, 0.5], [1.25, 1.75, 3.7]), K(0.7, [0, 1.15, 0.3], [1.3, 1.65, 2.6]), K(1.9, [0, 1.42, 0.42], [1.42, 1.6, 1.75]), K(3.3, [0, 1.42, 0.75], [1.5, 1.58, 1.0]), K(4.9, [-0.05, 1.4, 0.85], [1.5, 1.56, 0.72]), K(6.1, [0, 1.42, 0.6], [1.55, 1.6, 1.15])];
+  const TALL = SHOT.map(([t, [a, b, e], [x, y, z]], i) => [t, [a, b, i > 2 ? 0.92 : i > 1 ? 0.72 : e], [x * (i > 2 ? 1.35 : 1.1), y, z + (i > 2 ? 0.75 : 0.5)]]);      // (a phone held upright: farther off, and both of them in it)
+  let beat = null;
+  Object.assign(show, { beat: 0, zoom: 1, lift: 0, aside: 0, shake: 0 });
+  return (dt, t) => {
+    const c = kit.leading ? t - led : t; Object.assign(show.close, glide(SHOT, c)); show.closeTall = glide(TALL, c); show.dim = !show.indoor ? 0.1 : 0.5 + 0.2 * (kit.leading ? 0 : over(t, ev.lift, ev.round));
+    if (kit.leading) { come(kit, t); torch(on(0, 0.9, beam), 0, 0.9); show.light(0, 0.8, 0.6); show.lightFloor(0, 0.5, 0.2); return; }
+    show.beat = t;
+    const round = over(t, ev.behind, ev.round) - over(t, ev.start, ev.face), back = 0.22 * over(t, ev.lift + 0.12, ev.lift + 0.45);
+    kit.place(-back, out.clue.rise?.(stop.x, stop.z + back) ?? 0, s * Math.PI * round, true, 0);
+    kit.once('lift', () => { kit.sound('bone-tick', { gain: 0.5 }); beat = kit.sustain('heartbeat', { gain: 0.5 }); });
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.75 }); });
+    kit.once('knock', () => { kit.sound('bone-tick', { gain: 0.9, rate: 0.7 }); kit.sound('husk-dent', { gain: 0.6 }); });
+    if (t > kit.len() - 0.4) beat?.stop(0.5);
+    const rise = over(t, ev.lift, ev.lift + 0.6 * q);
+    show.lift = t < ev.knock - 0.3 ? 1.42 * rise : wardFalls(t - ev.knock + 0.3, 1.42);
+    show.aside = -0.3 * s * show.side; show.shake = t < ev.knock - 0.3 ? over(t, ev.lift + 0.4, ev.lift + 0.8) : 0;
+    // The light: the foot of the door; up over what is written on it, one way and the other; the charm, and out along it; round over the dark, and back, quickly, to the door.
+    const up = over(t, 0.45 * q, ev.reach), y = mixes(0.15, show.hand[1], up), x = 0.25 * Math.sin(up * 5) * (1 - up), search = 1.5 * Math.sin(clamp((t - ev.round) / (ev.knock - ev.round)) * 2 * Math.PI);
+    on(x, y, beam, deep - 0.35 * (1 - up)).lerp(on(0, show.nail - 0.06, to, deep - 0.4), rise);
+    beam.lerp(to.set(search, 0.05, -3.2), round);
+    torch(beam, 0, 1, 0.5);
+    show.light(x, y, 0.85 * (1 - round)); show.lightFloor(0, 0.5, 0.8 * (1 - up) * (1 - round));
+    kit.lit(0xd8d4cc, (show.indoor ? 0.01 : 0.02) * clamp(t / 0.6));
+  };
+}
+const mixes = (a, b, t) => a + (b - a) * t;
+
+export const FIND_ACTS = { findHooves, findTread, findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes, findWards };

@@ -158,6 +158,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | VN A Wall of Missing Posters | approved 2027-01-02 |
 | CP Pavement Cracked by Footsteps | approved 2027-01-02 |
 | HF Hoofprints From Nowhere | approved 2027-01-02 |
+| WD Wards Torn Down | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -686,26 +687,18 @@ says why each holder leaves it, so the picture can be checked against every one.
   The wall is bare in the picture till the light has been there (`show.seen`); while a scene is filmed walls are higher, and the prints go on to the top (`show.roof`).
   Sounds: `bone-tick`, `atk-gasp`, `soil-gives`, `heartbeat`.
 
-### WD Wards Torn Down · `tornWards` · 7 sets
-*Charms torn from a doorframe, its salt line scattered. Beside it, fresh chalk letters in a script no one here can read.*
-- **Fits:**
-  - the Hellhounds (whoever called them broke the wards);
-  - the Lesser Rakshasa (it defiles rites);
-  - the Duppy (charms and salt against the dead);
-  - the Jiangshi (its talismans torn off);
-  - the Golem and the Clockwork Golem (the letters that wake them);
-  - the Night Hag (the charms and hagstones that keep her out).
-
-  The charms and letters must belong to no real script or one tradition. They should look old and deliberate,
-  and unreadable.
-- **Place:** a space with a door on one side. On the board's own door: its casing, its threshold and the wall
-  beside it.
-- **Picture:** the board's doorway with one paper charm still nailed to a casing post and another torn half
-  off the other. A salt line runs across the threshold, broken in the middle and scattered. Chalk letters on
-  the wall either side. A torn charm and a broken stone ward lie on the floor.
-- **Wrong detail / beat:** the torn charm flutters with no wind, and the chalk glows faintly and fades (continuous).
-- **Placeholder:** yellow-and-red charms on the casing and the floor, a broken salt line on the decal, glowing
-  chalk glyphs on the wall, stone pieces.
+### WD Wards Torn Down · `tornWards` (`clues/tornWards.js`) · 7 sets
+*Charms ripped off a door, and the salt before it swept aside by a hand. Where each one hung, someone has chalked a letter in a script no one here can read.*
+- **Fits:** what charms keep out: the Night Hag, the Duppy, the Jiangshi, the Lesser Rakshasa (it defiles rites), the Hellhounds (whoever called them opened the way).
+  What letters wake: the Golem and the Clockwork Golem. The charms are of no one country and the letters of no alphabet: no cross, no paper talisman, no runes.
+- **How it got there:** somebody was afraid, and hung the door with everything they knew. A hand (the salt) took it all down, and wrote in its place.
+- **Place:** a door, from either side (`door`).
+- **Picture:** nine clean places in the dirt of the door, each with its bent nail and its letter, chalked so hard that it crumbled down the wood. One charm left, in the
+  middle: twigs and bones bound in cord, and a holed stone. The rest lie broken at the foot of the door, on both sides of a line of salt with four fingers and a palm drawn through it.
+- **Wrong detail / beat:** every 13 s the last charm lifts off the door with no wind, strains on its cord straight out into the room, and drops and knocks on the wood.
+- **Finding it:** the light goes from the floor up over the letters to the charm. A hand out to still it; it lifts before they touch it, and points past them. They turn round, and
+  search the dark with the light: nothing. It drops, and the knock brings them round again. One slow camera move, from the side of the hinges. Nobody is seen or heard.
+  Sounds: `bone-tick`, `husk-dent`, `atk-gasp`, `heartbeat`.
 
 ## The Lairs' places
 
