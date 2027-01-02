@@ -658,12 +658,13 @@ says why each holder leaves it, so the picture can be checked against every one.
   Sounds: `rustle`, `heartbeat`, `atk-gasp`.
 
 ### CP Pavement Cracked by Footsteps · `crackedPavement` (`clues/stampedRoad.js`) · 3 sets
-*Craters stamped through the asphalt, one stride apart, by something far too heavy. One of them came down on a bicycle.*
+*The road is cracked and crushed down, one stride after another, by something far too heavy. One of them came down on a bicycle.*
 - **Fits:** the heavy walkers: the Ushi-Oni, the Golem, the Clockwork Golem. No foot can be made out in any crater: it says heavy, and no more.
 - **Place:** a street, down the middle of it, end to end of the space.
-- **Picture:** four craters, left and right, the asphalt thrown up round each in broken plates, cracks running from one to the next. The holes are really deep: the ground's
-  shader looks down into them (`DEPTH`), and what lies in them is brought up along the line it is seen by, or the road would hide it.
-- **Wrong detail:** the bicycle. Its back half is pressed flat in the bottom of a crater; the rest of it stands up bent. No rider, and no blood.
+- **Picture:** four hollows, left and right. The asphalt is all still there (the designer, 2027-01-02: cracked and depressed, never missing): shattered into slabs, each sunk
+  and tipped to the middle, cracks running from one hollow to the next. It is laid on as light and shade only, looked down into (`DEPTH`), so the road's own colour and paint
+  carry across the broken slabs. What lies in a hollow is brought up along the line it is seen by, or the road would hide it.
+- **Wrong detail:** the bicycle. Its back half is pressed flat in the bottom of a hollow; the rest of it stands up bent. No rider, and no blood.
 - **Beat:** every 13 s a gust takes the front wheel a little way round, and lets it settle. (No footfalls: the designer wants no steps of an unseen creature.)
 - **Finding it:** they come up the line with the light. The bent front wheel is still turning, and catches twice a turn. They kneel and stop it with a hand. In the quiet
   the road gives once more: a crack runs from the crater to their knee, and stays. They get back, and their light goes along the line, past the last crater.

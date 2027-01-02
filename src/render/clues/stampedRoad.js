@@ -1,12 +1,13 @@
-// CP Pavement Cracked by Footsteps (2027-01-02). Something walked down the middle of the road, and every footfall went through it: four
-// craters, one stride apart, left and right; the asphalt heaved up round each in plates, its cracks running from one to the next. One
-// of them came down on a bicycle. What is in the crater is pressed flat; what is not stands up bent, and its front wheel still turns.
+// CP Pavement Cracked by Footsteps (2027-01-02). Something walked down the middle of the road, and the road gave under every footfall:
+// four hollows, one stride apart, left and right. The asphalt is all still there (the designer: not missing, but cracked and pressed down):
+// broken into slabs, each sunk and tipped to the middle, a few at the rim squeezed up, the cracks running from one hollow to the next. One
+// of them came down on a bicycle. What is in the hollow is pressed flat; what is not stands up bent, and its front wheel still turns.
 // (No foot can be made out in any of them: it is true of every holder. No rider, and no blood. Nothing walks there again: no footfall lands.)
 // Beat: every 13 s a gust takes the wheel a little way round, and lets it settle back.
 import * as THREE from 'three';
-import { clamp01, step, mix, fbm, noise } from './relief.js';
+import { clamp01, step, mix, noise } from './relief.js';
 
-const TAU = Math.PI * 2, EVERY = 13, HALF = 1.28, PX = 256, DEPTH = 0.19;      // (metres, the bottom of a crater below the road)
+const TAU = Math.PI * 2, EVERY = 13, HALF = 1.28, PX = 256, DEPTH = 0.2;      // (metres, the middle of a hollow below the road)
 // The craters, in the order it made them: [along, right of the middle, how wide].
 const CRATERS = [[-2.62, 0.72, 0.37], [-0.84, -0.8, 0.4], [1.05, 0.62, 0.42], [2.62, -0.74, 0.4]], ON = 2;
 // The crack that hasn't run yet: out of the third, to whoever kneels there.
@@ -21,7 +22,7 @@ const CRACKS = CRATERS.map(([x, z], c) => {
   const out = [], n = 9;
   for (let i = 0; i < n; i++) {
     const a = (i + 1.5 * noise(i * 7.3, c * 5.1)) / n * TAU, l = 0.72 + 0.62 * noise(i * 3.7 + 9, c * 8.3), w = 0.014 + 0.012 * noise(i * 5.1, c + 40);
-    out.push([a, 0, l, w, i * 11 + c * 37, 0]);
+    out.push([a, i % 3 ? 0.5 * CRATERS[c][2] : 0, l, w, i * 11 + c * 37, 0, 1]);
     if (i % 2) out.push([a, 0.55, l * 0.95, w * 0.75, i * 11 + c * 37, i % 4 === 1 ? 0.75 : -0.75]);
   }
   for (const o of [c - 1, c + 1]) if (CRATERS[o]) out.push([Math.atan2(CRATERS[o][1] - z, CRATERS[o][0] - x), 0, 1.5, 0.024, c * 50 + o, 0]);      // (to the ones before it and after)
@@ -30,15 +31,28 @@ const CRACKS = CRATERS.map(([x, z], c) => {
 const runs = ([a, from, , , seed, turn], r) => a + 0.8 * (noise(r * 2.2, seed) - 0.5) * Math.min(1, r * 1.4) + 0.14 * (noise(r * 13, seed + 5) - 0.5) + turn * Math.max(0, r - from);
 const wide = (c, a) => CRATERS[c][2] * (1 + 0.34 * (noise(Math.cos(a) * 1.6 + c * 9, Math.sin(a) * 1.6 + 4) - 0.5)) * (1 + 0.14 * Math.abs(Math.cos(a)));
 
-// One picture for the four, a quarter each: how deep, how cracked, the lie of it (for its slopes), and when the new crack gets there.
+// The slabs of a hollow: three broken rings of them, and the cracks between. What of it lies at (r, th): [how deep, its tone, how near its ring's edge].
+const RINGS = [0.5, 1.04, 1.62], MAIN = CRACKS.map((list) => list.filter((k) => k[6]));
+function slab(c, r, th, x, z) {
+  const w = wide(c, th), bump = (i) => w * (RINGS[i] + 0.2 * (noise(Math.cos(th) * 2.6 + i * 5 + c, Math.sin(th) * 2.6 + i * 9) - 0.5)) + 0.05 * (noise(x * 11 + i * 3, z * 11 + c * 7) - 0.5), edge = [bump(0), bump(1), bump(2)];
+  const ring = r < edge[0] ? 0 : r < edge[1] ? 1 : r < edge[2] ? 2 : 3, near = Math.min(...edge.map((e, i) => Math.abs(r - e) + (i === 2 ? 0.012 : 0)));
+  if (ring === 3) return [0, 0.5, near];
+  const own = ring ? MAIN[c] : MAIN[c].filter((k) => !k[1]); let who = 0, best = 9; own.forEach((k, i) => { const a = th - runs(k, r), d = a - TAU * Math.floor(a / TAU); if (d < best) { best = d; who = i; } });
+  // Each one is flat: the dish, as it is at its middle, and tipped a little its own way.
+  const mid = own[who], nx = own[(who + 1) % own.length], am = mid[0] + 0.5 * (((nx[0] - mid[0]) % TAU + TAU) % TAU), D = CRATERS[c][2] * RINGS[2], rm = CRATERS[c][2] * [0.25, 0.77, 1.33][ring], h = (n) => noise(who * 4.7 + ring * 13 + n, c * 9.1 + n * 3) - 0.5;
+  const ahead = x * Math.cos(am) + z * Math.sin(am) - rm, across = -x * Math.sin(am) + z * Math.cos(am), fall = ring ? 0.95 / D : 0.35 / D;
+  return [clamp01([0.94, 0.68, 0.36][ring] + 0.34 * h(1) - ahead * fall * (1 + 0.9 * h(2)) + across * 1.3 * h(3)), 0.5 + 0.9 * h(4), near];
+}
+
+// One picture for the four, a quarter each: how deep, how cracked, each slab's tone, and when the new crack gets there.
 function bake() {
   const N = PX * 2, data = new Uint8Array(N * N * 4), by = (v) => Math.round(clamp01(v) * 255);
   function* work() {
     for (let c = 0; c < 4; c++) for (let j = 0; j < PX; j++) {
       for (let i = 0; i < PX; i++) {
         const x = ((i + 0.5) / PX * 2 - 1) * HALF, z = ((j + 0.5) / PX * 2 - 1) * HALF, r = Math.hypot(x, z), th = Math.atan2(z, x), edge = step(0, 0.16, HALF - Math.max(Math.abs(x), Math.abs(z)));
-        const w0 = wide(c, th), q = r + 0.07 * (fbm(x * 9 + c * 4, z * 9, 2) - 0.5), deep = 0.62 * step(w0 * 1.04, w0 * 0.9, q) + 0.38 * step(w0 * 0.92, w0 * 0.45, q);
-        let cut = 0, late = 0;
+        const [deep, tone, near] = slab(c, r, th, x, z);
+        let cut = near < 0.06 ? 0.45 * step(0.045, 0, near) + 0.55 * step(0.015, 0.005, near) : 0, late = 0;
         for (const k of CRACKS[c]) {
           if (r < k[1] || r > k[2]) continue;
           const d = Math.abs(wrap(th - runs(k, r))) * r, w = k[3] * (1.15 - r / k[2]) + 0.003;
@@ -50,8 +64,8 @@ function bake() {
           const d = Math.abs(wrap(th - runs([NEW, 0, FAR, 0, 91, 0], r))) * r, w = 0.026 * (1.1 - r / FAR) + 0.005;
           const k = step(w * 3.2, 0, d) * 0.45 + step(w, w * 0.4, d) * 0.55; if (k > cut) { if (k > 0.05) late = 0.02 + 0.94 * (r - 0.3) / (FAR - 0.3); cut = k; }
         }
-        const o = (((c >> 1) * PX + j) * N + (c & 1) * PX + i) * 4, rubble = fbm(x * 15, z * 15 + c * 9, 3);
-        data[o] = by(deep); data[o + 1] = by(cut * edge); data[o + 2] = by(0.75 - 0.5 * deep - 0.22 * cut + (0.08 + 0.3 * deep) * (rubble - 0.5)); data[o + 3] = by(late);
+        const o = (((c >> 1) * PX + j) * N + (c & 1) * PX + i) * 4;
+        data[o] = by(deep); data[o + 1] = by(cut * edge); data[o + 2] = by(tone); data[o + 3] = by(late);
       }
       if (j % 2) yield;
     }
@@ -90,26 +104,13 @@ function build() {
     as(rnd(0, 1) < 0.4 ? TOP : BROKEN); face([0, 1, 2, 3, 4].map((i) => at(i, 1)), [0, 1, 0]); as(BROKEN); for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; face([at(i, 0), at(j, 0), at(j, 1), at(i, 1)], [p[i][0] + p[j][0], 0, p[i][1] + p[j][1]]); }
   };
 
-  // The plates: what lies between one crack and the next, its inner edge thrown up, its outer one still in the road.
-  const bike = Math.atan2(U[1], U[0]);
+  // The bits that broke off it: small, in the hollow and round it.
   CRATERS.forEach(([cx, cz], c) => {
-    const main = CRACKS[c].filter((k) => !k[1] && k[2] !== 1.5).sort((a, b) => a[0] - b[0]);
-    main.forEach((k, i) => {
-      const n = main[(i + 1) % main.length], more = i === main.length - 1 ? TAU : 0, mid = (k[0] + n[0] + more) / 2, under = (c === ON && Math.abs(wrap(mid - bike)) < 0.75) || (c === ON - 1 && Math.abs(wrap(mid - 0.95)) < 0.8),      // (flat, under the bicycle; and where whoever finds it stands)
-        out = [0.16, 0.42, 0.24, 0.5, 0.12, 0.33][(i * 5 + c * 2) % 6] + rnd(0, 0.1);
-      if (!under && (rnd(0, 1) < 0.2 || wrap(n[0] - k[0] + 0.001) < 0.3 && n[0] > k[0])) return;      // (one that has gone to pieces)
-      const high = under ? 0.02 : rnd(0, 1) < 0.3 ? 0.03 : rnd(0.07, 0.2), slant = under ? 0 : rnd(-0.055, 0.055), drop = c === ON && Math.abs(wrap(mid - NEW)) < 1.1 && !under ? 0.05 : 0;
-      const at = (q, s, y) => { const r = wide(c, mid) * (0.9 + 0.07 * Math.sin(q * 9 + c)) + s * (out + 0.13 * Math.sin(q * 5 + i * 2.3 + c)), a = mix(runs(k, r), runs(n, r) + more, 0.06 + 0.88 * q + s * 0.1 * Math.sin(i * 3.1 + c)); return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]; };
-      const lip = [0, 0.5, 1].map((q) => Math.max(0.012, high + slant * (q * 2 - 1) + rnd(-0.02, 0.02))), In = [0, 1, 2].map((j) => at(j / 2, 0, lip[j])), Out = [0, 1, 2].map((j) => at(j / 2, 1, 0.006)), foot = [0, 1, 2].map((j) => { const p = at(j / 2, 0.07, Math.max(0.005, lip[j] - 0.065)); return p; }), dir = [Math.cos(mid), 0, Math.sin(mid)];
-      as(TOP, drop); for (const j of [0, 1]) face([In[j], In[j + 1], Out[j + 1], Out[j]], [0, 1, 0]);
-      as(BROKEN, drop); for (const j of [0, 1]) face([In[j], In[j + 1], foot[j + 1], foot[j]], [-dir[0], 0, -dir[2]]);
-      for (const j of [0, 2]) face([In[j], Out[j], foot[j]], j ? [-dir[2], 0, dir[0]] : [dir[2], 0, -dir[0]]);
-    });
-    for (let i = 0; i < 12; i++) { const a = rnd(0, TAU), inside = i < 7, r = inside ? wide(c, a) * rnd(0.1, 0.8) : rnd(0.72, 1.15); if (c === ON && inside && i > 3) continue; lump(cx + Math.cos(a) * r, inside ? -DEPTH * (r < wide(c, a) * 0.5 ? 0.98 : 0.8) : 0.004, cz + Math.sin(a) * r, inside ? rnd(0.035, 0.085) : rnd(0.018, 0.045)); }
+    for (let i = 0; i < 16; i++) { const a = rnd(0, TAU), inside = i < 8, r = inside ? wide(c, a) * rnd(0.2, 1) : rnd(0.72, 1.15); if (c === ON && inside && i > 3) continue; lump(cx + Math.cos(a) * r, inside ? -DEPTH * slab(c, r, wrap(a), Math.cos(a) * r, Math.sin(a) * r)[0] : 0.004, cz + Math.sin(a) * r, inside ? rnd(0.02, 0.045) : rnd(0.018, 0.045)); }
   });
 
   // The bicycle, on its side: `s` along it from the back wheel, `h` up it. In the crater it is flat; over the edge it stands.
-  const on = (s, h, y = 0) => { const x = BACK[0] + U[0] * s + V[0] * h, z = BACK[1] + U[1] * s + V[1] * h, d = Math.hypot(x - CRATERS[ON][0], z - CRATERS[ON][1]); return [x, y + mix(-DEPTH + 0.035, 0.1, step(0.24, 0.5, d)), z]; };
+  const on = (s, h, y = 0) => { const x = BACK[0] + U[0] * s + V[0] * h, z = BACK[1] + U[1] * s + V[1] * h, d = Math.hypot(x - CRATERS[ON][0], z - CRATERS[ON][1]); return [x, y + mix(-DEPTH + 0.035, 0.1, step(0.16, 0.62, d)), z]; };
   const bent = (a, b, r, n, sag = 0) => tube(Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = on(mix(a[0], b[0], t) + 0.02 * Math.sin(t * 9 + a[0] * 20), mix(a[1], b[1], t) + sag * Math.sin(t * Math.PI), mix(a[2] ?? 0, b[2] ?? 0, t)); return p; }), r, 4, 0.8);
   const bb = [0.42, -0.04], seat = [0.29, 0.46], head = [0.85, 0.46, 0.13], low = [0.9, 0.34, 0.1];
   as(PAINT); bent(bb, seat, 0.019, 2, 0.02); bent(seat, head, 0.018, 4, -0.15); bent(bb, low, 0.021, 4, 0.1); bent([0, 0], bb, 0.011, 2); bent([0, 0], seat, 0.01, 2, -0.03); bent(low, head, 0.022, 1);
@@ -144,34 +145,35 @@ float n3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.
 // Somebody's flashlight on it: where, and how strong (and it is darker round about, while they look: uBase).
 const LIT = (n) => `{ vec2 off = vOwn.xz - uSpot.xy; totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 0.34 * uBase ) + vec3( 1.0, 0.9, 0.74 ) * uSpot.z * ( 0.35 + 0.75 * ${n} ) * exp( - dot( off, off ) * 1.5 ) ); }`;
 function road(baked, u) {
-  const mat = new THREE.MeshPhongMaterial({ map: baked.map, specular: '#4a4844', shininess: 20, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+  const mat = new THREE.MeshBasicMaterial({ map: baked.map, toneMapped: false, fog: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aOwn; varying vec3 vOwn, vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = aOwn; vEye = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz - position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform vec3 uSpot; uniform float uBase, uRun; varying vec3 vOwn, vEye; vec2 slope;
+uniform vec3 uSpot; uniform float uBase, uRun; varying vec3 vOwn, vEye; vec2 slope; float shade, spot;
 ${NOISE}`).replace('#include <map_fragment>', `{
     vec2 q = vMapUv, e = vec2( 1.0 / 512.0, 0.0 ); vec4 t = texture2D( map, q ); vec3 p = vOwn;
-    slope = vec2( texture2D( map, q + e.xy ).b - texture2D( map, q - e.xy ).b, texture2D( map, q + e.yx ).b - texture2D( map, q - e.yx ).b );
-    // Into the hole, the way it is looked at: down through it till the ground stops it.
-    float down = 0.0;
+    slope = vec2( 0.0 );
+    // Down on to the slabs, the way they are looked at.
+    float down = 0.0, wall = 0.0;
     if ( t.r > 0.02 ) {
       vec3 way = normalize( - vEye ); vec2 run = way.xz / max( 0.12, - way.y ) * ${DEPTH} / ${(HALF * 4).toFixed(2)}; float was = 0.0;
-      for ( int i = 1; i <= 14; i ++ ) { float k = float( i ) / 14.0; down = k; vec2 at = q + run * k; float h = textureLod( map, at, 0.0 ).r; if ( h <= k ) { float lo = was; for ( int j = 0; j < 4; j ++ ) { float m = 0.5 * ( lo + down ); if ( textureLod( map, q + run * m, 0.0 ).r <= m ) down = m; else lo = m; } break; } was = k; }
-      q += run * down; p.xz += run * down * ${(HALF * 4).toFixed(2)}; t.r = max( t.r, 0.3 ); vec4 b = textureLod( map, q, 0.0 ); slope = vec2( textureLod( map, q + e.xy, 0.0 ).b - textureLod( map, q - e.xy, 0.0 ).b, textureLod( map, q + e.yx, 0.0 ).b - textureLod( map, q - e.yx, 0.0 ).b ); p.y -= down * ${DEPTH};
+      for ( int i = 1; i <= 24; i ++ ) { float k = float( i ) / 24.0; down = k; vec2 at = q + run * k; float h = textureLod( map, at, 0.0 ).r; if ( h <= k ) { float lo = was; for ( int j = 0; j < 4; j ++ ) { float m = 0.5 * ( lo + down ); if ( textureLod( map, q + run * m, 0.0 ).r <= m ) down = m; else lo = m; } break; } was = k; }
+      q += run * down; p.xz += run * down * ${(HALF * 4).toFixed(2)}; t = textureLod( map, q, 0.0 ); slope = vec2( textureLod( map, q - e.xy, 0.0 ).r - textureLod( map, q + e.xy, 0.0 ).r, textureLod( map, q - e.yx, 0.0 ).r - textureLod( map, q + e.yx, 0.0 ).r ) * 10.0; wall = smoothstep( 0.9, 1.7, length( slope ) ); slope *= min( 1.0, 0.7 / max( 0.01, length( slope ) ) ); p.y -= down * ${DEPTH};
     }
-    float deep = t.r, cut = t.g * smoothstep( t.a - 0.03, t.a, uRun * 1.02 ), fine = n3( p * 95.0 ), stone = n3( p * 34.0 ), patch_ = n3( p * 5.0 );
-    // The bottom: gravel and the earth it lay on, trodden hard, black at the edge where the road stands over it.
-    vec3 c = mix( vec3( 0.045, 0.034, 0.025 ), vec3( 0.085, 0.076, 0.064 ), smoothstep( 0.4, 0.9, stone ) ) * ( 0.75 + 0.4 * fine );
-    // Its walls: the road's own thickness, broken, and the black under it.
-    c = mix( c, mix( vec3( 0.034, 0.032, 0.029 ), vec3( 0.075, 0.069, 0.06 ), smoothstep( 0.3, 0.9, stone ) ) * ( 0.7 + 0.6 * fine ), smoothstep( 0.42, 0.34, down ) );
-    c *= mix( 1.0, 0.25, smoothstep( 0.3, 0.45, down ) * smoothstep( 0.92, 0.6, down ) ) * mix( 1.0, 0.7, down );
-    // The cracks: black, their edges chipped pale. And the dust of it, over the road about.
-    float black = smoothstep( 0.5, 0.8, cut ), chip = smoothstep( 0.06, 0.42, cut ) * ( 1.0 - black ) * smoothstep( 0.35, 0.6, n3( p * 48.0 ) ), dust = 0.3 * smoothstep( 0.42, 0.75, patch_ * 0.7 + 0.3 * fine ) * smoothstep( 0.0, 0.5, max( deep, cut * 2.0 ) );
-    float hole = smoothstep( 0.02, 0.12, deep ), a = max( max( black * 0.95, chip * 0.5 ), dust );
-    diffuseColor = vec4( mix( mix( vec3( 0.16, 0.155, 0.145 ) * ( 0.8 + 0.4 * fine ), vec3( 0.006 ), black ), c, hole ), max( a, hole ) );
-  }`).replace('#include <normal_fragment_maps>', 'vec3 lie = normalize( vec3( - slope.x * 5.0, 1.0, - slope.y * 5.0 ) ); normal = normalize( normal + ( viewMatrix * vec4( lie.x, 0.0, lie.z, 0.0 ) ).xyz );')
-      .replace('#include <specularmap_fragment>', 'float specularStrength = 0.15;').replace('#include <emissivemap_fragment>', LIT('max( 0.0, 1.0 - 5.0 * ( slope.x + 0.3 * slope.y ) )'));
+    float deep = t.r, cut = mix( t.g, textureLod( map, q, 2.0 ).g, smoothstep( 0.0, 0.4, wall ) ) *      // (on a broken edge, smoothed: it came out in teeth)
+       smoothstep( t.a - 0.03, t.a, uRun * 1.02 ), fine = n3( p * 95.0 ), stone = n3( p * 34.0 ), patch_ = n3( p * 5.0 );
+    // All of it is laid over the road as light and shade (1: as the road is there; see the blending), so that it is the road's own asphalt, paint and all.
+    float black = smoothstep( 0.5, 0.8, cut ), chip = smoothstep( 0.06, 0.42, cut ) * ( 1.0 - black ) * smoothstep( 0.35, 0.6, n3( p * 48.0 ) );
+    float dust = smoothstep( 0.42, 0.75, patch_ * 0.7 + 0.3 * fine ) * smoothstep( 0.0, 0.5, max( deep, cut * 2.0 ) ), sunk = smoothstep( 0.01, 0.1, max( deep, down ) );
+    // The slabs: each lit by the way it tips, no two quite one tone, darker the further down; where one has sunk past the next, the broken thickness of it.
+    shade = mix( 1.0, ( 1.08 - 1.7 * ( 0.8 * slope.x + 0.6 * slope.y ) ) * ( 0.66 + 0.68 * t.b ) * mix( 1.15, 0.62, down ) * ( 0.86 + 0.28 * fine ), sunk );
+    shade = mix( shade, mix( 0.16, 1.15, smoothstep( 0.35, 0.8, stone ) ), 0.85 * wall * sunk );
+    shade += 0.55 * chip + 0.22 * dust * ( 0.6 + 0.8 * fine );
+    vec2 off = vOwn.xz - uSpot.xy; spot = uSpot.z * exp( - dot( off, off ) * 1.5 ); shade = mix( 1.0, shade, 1.0 + 0.25 * spot );
+    shade = clamp( mix( shade, 0.05, black ), 0.02, 1.95 );
+    diffuseColor = vec4( vec3( 0.5 ), 1.0 );
+  }`).replace('#include <dithering_fragment>', 'gl_FragColor = vec4( vec3( 0.1, 0.096, 0.088 ) * max( 0.0, shade - 1.0 ) * ( 1.0 + 1.4 * spot ), min( shade, 1.0 ) );');
   };
   mat.customProgramCacheKey = () => 'clue-stamped-road';
   return mat;
@@ -196,7 +198,7 @@ ${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec3 p = vOwn, c; float rough = 0.6 * n3( p * 7.0 ) + 0.4 * n3( p * 21.0 ), fine = n3( p * 95.0 ), stone = n3( p * 38.0 ); int m = int( vMat + 0.5 ); gloss = 0.08;
     if ( m == 0 ) { c = vec3( 0.052, 0.045, 0.036 ) * ( 0.75 + 0.5 * fine ) * ( 0.85 + 0.3 * rough ); c = mix( c, vec3( 0.1, 0.095, 0.085 ), 0.22 * smoothstep( 0.65, 0.85, stone ) ); gloss = 0.02; }
-    else if ( m == 1 ) { c = mix( vec3( 0.05, 0.046, 0.042 ), vec3( 0.14, 0.13, 0.115 ), smoothstep( 0.4, 0.85, stone ) ) * ( 0.75 + 0.45 * fine ); }
+    else if ( m == 1 ) { c = mix( vec3( 0.05, 0.046, 0.042 ), vec3( 0.1, 0.092, 0.08 ), smoothstep( 0.4, 0.85, stone ) ) * ( 0.75 + 0.45 * fine ); }
     else if ( m == 2 ) { c = mix( vec3( 0.045, 0.1, 0.09 ), vec3( 0.12, 0.05, 0.025 ), smoothstep( 0.47, 0.62, rough ) ) * ( 0.85 + 0.3 * fine ); gloss = 0.7; }
     else if ( m == 3 ) { c = vec3( 0.03, 0.029, 0.027 ) * ( 0.7 + 0.8 * rough ); gloss = 0.2; }
     else if ( m == 4 ) { c = mix( vec3( 0.24, 0.235, 0.22 ), vec3( 0.13, 0.065, 0.035 ), 0.7 * smoothstep( 0.55, 0.75, rough ) ); gloss = 1.5; }
@@ -205,7 +207,7 @@ ${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
     else { c = mix( vec3( 0.08, 0.075, 0.07 ), vec3( 0.13, 0.06, 0.03 ), smoothstep( 0.45, 0.65, rough ) ); gloss = 0.4; }
     if ( m > 1 ) c = mix( c, vec3( 0.12, 0.112, 0.1 ), 0.55 * smoothstep( 0.45, 0.7, n3( p * 13.0 + 3.0 ) ) * smoothstep( 0.1, -0.05, p.y ) );      // (the dust of the road, on what it was pressed into)
     diffuseColor.rgb = c;
-  }`).replace('#include <specularmap_fragment>', 'float specularStrength = gloss;').replace('#include <emissivemap_fragment>', `float lift = vMat < 0.5 ? 0.06 : vMat < 1.5 ? 0.3 : 0.34;\n` + LIT('abs( normalize( vNormal ).z )').replace('0.34 * uBase', 'lift * uBase'));
+  }`).replace('#include <specularmap_fragment>', 'float specularStrength = gloss;').replace('#include <emissivemap_fragment>', `float lift = vMat < 0.5 ? 0.06 : vMat < 1.5 ? 0.1 : 0.34;\n` + LIT('abs( normalize( vNormal ).z )').replace('0.34 * uBase', 'lift * uBase'));
   };
   mat.customProgramCacheKey = () => 'clue-stamped-things';
   return mat;

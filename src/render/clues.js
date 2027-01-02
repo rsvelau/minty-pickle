@@ -300,7 +300,7 @@ export const CLUES = {
   // VN A Wall of Missing Posters: hoarding pasted over with decades of them; the newest hangs half off, wet. Beat: a gust in the loose corners.
   missingPosters,
 
-  // CP Pavement Cracked by Footsteps: craters stamped into the road, a stride apart; one came down on a bicycle. Beat: a gust in its bent wheel.
+  // CP Pavement Cracked by Footsteps: the road cracked and crushed down, a stride apart; one came down on a bicycle. Beat: a gust in its bent wheel.
   crackedPavement: stampedRoad,
 
   // HF Hoofprints From Nowhere: hoofprints that begin from nothing and lead to a front door. The space
