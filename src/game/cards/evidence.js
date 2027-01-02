@@ -89,7 +89,7 @@ export const OBSERVATIONS = {
   VN: { label: 'A Wall of Missing Posters', visual: 'missingPosters', place: 'street',
     text: 'Dozens of faces going back decades. The newest is still wet with paste.' },
   CP: { label: 'Pavement Cracked by Footsteps', visual: 'crackedPavement', place: 'street',
-    text: 'A line of cracks in the asphalt, one stride apart, left by something far too heavy.' },
+    text: 'Craters stamped through the asphalt, one stride apart, by something far too heavy. One of them came down on a bicycle.' },
   HF: { label: 'Hoofprints From Nowhere', visual: 'hoofprints', place: 'nearFrontDoor',
     text: 'Hoofprints that begin with none leading up to them, and end at a front door.' },
   WD: { label: 'Wards Torn Down', visual: 'tornWards', place: 'door',

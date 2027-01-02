@@ -53,6 +53,7 @@ import { coldBurn } from './clues/coldBurn.js';
 import { scorchedRoom } from './clues/scorchedRoom.js';
 import { heapedEngine } from './clues/heapedEngine.js';
 import { missingPosters } from './clues/missingPosters.js';
+import { stampedRoad } from './clues/stampedRoad.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
@@ -299,43 +300,8 @@ export const CLUES = {
   // VN A Wall of Missing Posters: hoarding pasted over with decades of them; the newest hangs half off, wet. Beat: a gust in the loose corners.
   missingPosters,
 
-  // CP Pavement Cracked by Footsteps: a line of cracks one stride apart, from something far too heavy. Beat: the
-  // footfalls land again, one after another, each a jolt and a puff of grit.
-  crackedPavement: {
-    paint(g, r) {
-      g.strokeStyle = 'rgba(10,10,10,0.85)'; g.lineCap = 'round';
-      for (let s = 0; s < 4; s++) {
-        const cx = 60 + s * 46, cy = 200 - s * 48;
-        g.fillStyle = 'rgba(10,10,10,0.55)'; g.beginPath(); g.ellipse(cx, cy, 15, 10, -0.8, 0, TAU); g.fill();
-        for (let k = 0; k < 7; k++) {
-          let x = cx, y = cy, a = (k / 7) * TAU + r();
-          g.lineWidth = 2; g.beginPath(); g.moveTo(x, y);
-          for (let n = 0; n < 4; n++) { a += (r() - 0.5) * 0.8; x += Math.cos(a) * (6 + r() * 6); y += Math.sin(a) * (6 + r() * 6); g.lineTo(x, y); }
-          g.stroke();
-        }
-      }
-    },
-    prop(k, P) {
-      const asphalt = k.lit('#2c2c2e');
-      const steps = [];
-      for (let s = 0; s < 4; s++) {
-        const g = k.group(P, -1.6 + s * 1.15, 0, 1.75 - s * 1.2);
-        for (let i = 0; i < 5; i++) {
-          const a = i * 1.25 + s;
-          k.box(g, asphalt, 0.32, 0.06, 0.24, Math.cos(a) * 0.3, GROUND - 0.03, Math.sin(a) * 0.3, Math.sin(a) * 0.4, a, Math.cos(a) * 0.4);
-        }
-        const dust = k.ball(g, k.own('#9a948a', { opacity: 0, depthWrite: false }), 0.25, 0, 0.2, 0, 1);
-        steps.push({ g, dust });
-      }
-      return (t) => steps.forEach(({ g, dust }, i) => {
-        const u = ((t % 6) - i * 0.9) / 0.9;
-        const hit = u >= 0 && u < 1 ? u : -1;
-        g.position.y = hit >= 0 && hit < 0.15 ? -0.03 : 0;
-        dust.material.opacity = hit >= 0 ? 0.4 * (1 - hit) : 0;
-        dust.scale.setScalar(hit >= 0 ? 0.6 + hit * 1.6 : 0.6);
-      });
-    },
-  },
+  // CP Pavement Cracked by Footsteps: craters stamped into the road, a stride apart; one came down on a bicycle. Beat: a gust in its bent wheel.
+  crackedPavement: stampedRoad,
 
   // HF Hoofprints From Nowhere: hoofprints that begin from nothing and lead to a front door. The space
   // turns toward the nearest front door (its local +x); the prints begin from nothing and run that way. Beat: they

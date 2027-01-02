@@ -354,6 +354,17 @@ def find_engine():
             (2.95, k(22, (14, 2), FLAT(0.42, 0.46))), (3.25, k(38, (8, 0), FLAT(0.56, 0.1))), (3.42, k(42, (6, 0), FLAT(0.56, 0.02), sh=0.5)), (3.5, k(42, (6, 0), FLAT(0.56, 0.02), sh=0.5)), (3.68, k(24, (4, 0), WARD(0.3, 0.98), sh=1.3)), (3.98, k(18, (22, -4), SEE, sh=0.7)), (4.35, k(18, (24, -4), SEE, sh=0.5)), (4.62, _shock(up, 0.8)), (4.95, b(-5, (12, 0), 1.0)), (5.4, b(-3, (12, 3), 1.0)), (6.0, b(-3, (12, 2), 0.9))]
 
 
+def find_tread():
+    """Up to it with the light down. They see the wheel; down on a knee before it, a hand out to it, and on to the top of it: it stops. They listen. The road goes: the hand back, up, and back from it; the light up, and away along the line."""
+    k = lambda lean, look, R, dz=0.0, sh=0.0, y=0.34: _shock(A._kneel(lean, look, R=R, L=KNEEL_LIT(dz, y)), sh)
+    top = lambda y, z: ((-0.16, y - 0.1, z - 0.045), (1, 0, 0), (0, 1, -0.3), (-1, -0.2, -0.3))      # (palm down on the top of it)
+    up = P(H(P(body(0, 0, (18, 0), loc=(0, -0.04, -0.12)), legs("R", 30, 34)), R=WARD(0.26, 1.15), L=LIT(0, -0.12)), {})
+    b = lambda lean, look, sh=1.0, z=-0.05, dx=0.0, dz=-0.1: _shock(H(P(body(lean, 0, look, loc=(0, 0, z)), legs("L", 24, 22, 5)), L=LIT(dx, dz, 0.36), R=CHEST), sh)
+    return [(0.0, stand(3, (12, 0), L=LOW)), (0.4, stand(7, (26, -4), z=-0.03, L=LOW)), (0.75, _shock(stand(6, (24, -4), z=-0.03, L=LOW), 0.4)), (1.3, k(14, (16, -2), top(0.34, 0.82))), (1.65, k(18, (14, -2), top(0.42, 0.72))), (2.0, k(23, (12, -3), top(0.5, 0.66))), (2.2, k(25, (12, -3), top(0.53, 0.6))),
+            (2.4, k(25, (11, -3), top(0.53, 0.59))), (2.75, k(24, (2, 8), top(0.53, 0.59), sh=0.3)), (3.02, k(24, (0, 10), top(0.53, 0.59), sh=0.3)), (3.2, k(24, (20, -4), top(0.5, 0.66), sh=0.9)), (3.42, k(14, (24, -4), WARD(0.3, 0.98), sh=1.2)), (3.8, _shock(up, 1.0)),
+            (4.2, b(-6, (22, 0), 1.1)), (4.6, b(-4, (14, 0), 1.0)), (5.0, b(-1, (4, 0), 0.9, dz=-0.06)), (5.5, b(0, (0, 2), 0.8, dz=-0.03)), (6.0, b(0, (0, 0), 0.8, dz=-0.03))]
+
+
 def find_posters():
     """Along to the last of them. Their hand to the edge of the sheet that hangs, out with it and up, and flat against the wall. They look at it; and nearer. The hand away as if it burned. Round, with their back to it: the light one way down the street, and the other."""
     s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, turn=0, L=LIT(0.06, -0.06, 0.3): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
@@ -401,6 +412,7 @@ CLIPS = {
     "Find_Sky": (6.0, {"see": 0.15, "touch": 1.15, "curl": 1.5, "snatch": 2.08, "up": 2.75, "over": 3.5, "go": 4.6, "short": 3.5}, find_sky),
     "Find_Bones": (6.0, {"see": 0.2, "feet": 0.5, "second": 1.15, "third": 1.85, "heap": 2.5, "rock": 4.1, "back": 4.5, "short": 3.5}, find_bones),
     "Find_Scorch": (6.0, {"see": 0.25, "corner": 1.15, "reach": 1.65, "touch": 2.1, "peel": 2.3, "off": 2.58, "open": 3.0, "look": 3.45, "glow": 4.5, "short": 3.5}, find_scorch),
+    "Find_Tread": (6.0, {"see": 0.65, "kneel": 1.3, "touch": 2.2, "still": 2.42, "crack": 3.05, "snatch": 3.25, "up": 3.7, "back": 4.2, "ahead": 4.75, "short": 3.5}, find_tread),
     "Find_Engine": (6.0, {"look": 1.42, "turn": 1.6, "face": 2.05, "rows": 2.1, "kneel": 2.85, "slip": 3.48, "wet": 3.95, "up": 4.45, "block": 5.0, "short": 3.5}, find_engine),
     "Find_Posters": (6.0, {"turn": 0.3, "face": 0.85, "see": 0.95, "take": 1.5, "flat": 2.5, "know": 2.8, "snatch": 3.7, "fall": 3.8, "down": 4.5, "behind": 4.3, "round": 4.8, "short": 3.5}, find_posters),
     "Find_Burn": (6.0, {"see": 0.2, "touch": 0.9, "lean": 1.2, "over": 1.75, "cut": 1.72, "back": 2.5, "feet": 3.3, "flare": 4.2, "short": 3.5}, find_burn),

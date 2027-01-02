@@ -156,6 +156,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | BU Scorched Room | approved 2027-01-01 (and SC Spontaneous Combustion, kept as a spare) |
 | SM A Dismantled Engine | approved 2027-01-02 |
 | VN A Wall of Missing Posters | approved 2027-01-02 |
+| CP Pavement Cracked by Footsteps | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -656,15 +657,17 @@ says why each holder leaves it, so the picture can be checked against every one.
   The photograph is of whoever is there (`kit.likeness({ turn, tip })`), taken by the night's own lights moved for one frame. One slow camera move.
   Sounds: `rustle`, `heartbeat`, `atk-gasp`.
 
-### CP Pavement Cracked by Footsteps · `crackedPavement` · 3 sets
-*A line of cracks in the asphalt, one stride apart, left by something far too heavy.*
-- **Fits:** the heavy walkers: the Ushi-Oni, the Golem, the Clockwork Golem.
-- **Place:** a street.
-- **Picture:** four star-shaped cracks in the asphalt about 1.6 m apart, each a shallow crater with raised
-  slabs.
-- **Wrong detail / beat:** the footfalls land again, one after another, each a jolt and a puff of grit, with
-  nothing there (6 s).
-- **Placeholder:** raised asphalt chunks per step, a dust puff per footfall, crack stars on the decal.
+### CP Pavement Cracked by Footsteps · `crackedPavement` (`clues/stampedRoad.js`) · 3 sets
+*Craters stamped through the asphalt, one stride apart, by something far too heavy. One of them came down on a bicycle.*
+- **Fits:** the heavy walkers: the Ushi-Oni, the Golem, the Clockwork Golem. No foot can be made out in any crater: it says heavy, and no more.
+- **Place:** a street, down the middle of it, end to end of the space.
+- **Picture:** four craters, left and right, the asphalt thrown up round each in broken plates, cracks running from one to the next. The holes are really deep: the ground's
+  shader looks down into them (`DEPTH`), and what lies in them is brought up along the line it is seen by, or the road would hide it.
+- **Wrong detail:** the bicycle. Its back half is pressed flat in the bottom of a crater; the rest of it stands up bent. No rider, and no blood.
+- **Beat:** every 13 s a gust takes the front wheel a little way round, and lets it settle. (No footfalls: the designer wants no steps of an unseen creature.)
+- **Finding it:** they come up the line with the light. The bent front wheel is still turning, and catches twice a turn. They kneel and stop it with a hand. In the quiet
+  the road gives once more: a crack runs from the crater to their knee, and stays. They get back, and their light goes along the line, past the last crater.
+  One slow camera move: in, and out. Sounds: `bone-tick`, `atk-ground`, `soil-gives`, `atk-gasp`, `heartbeat`.
 
 ### HF Hoofprints From Nowhere · `hoofprints` · 3 sets
 *Hoofprints that begin with none leading up to them, and end at a front door.*

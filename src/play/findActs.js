@@ -737,6 +737,40 @@ function findEngine(kit) {
   };
 }
 
+// Pavement Cracked by Footsteps: up the line of them with the light, to the one with a bicycle under it. Its front wheel is still going
+// round. They kneel, and stop it with their hand. Then the road cracks, by itself, from the crater to their knee; they are up and back from it,
+// and their light goes along the line, as far as it reaches.
+function findTread(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3();
+  const on = ([a, r, y = 0.05], v) => v.set(stop.x - r, y, a + stop.z), led = out.lead ?? leadOf(kit.sight, kit.short()), [, first, hit, last] = show.craters;
+  // One move: over the line of them, as they come; down and in to the wheel; and up and out again, till the whole line is in it. (`q`: the short version, quicker.)
+  const q = ev.snatch / 3.25;
+  const SHOT = [[-led, [-0.5, 0.95, -0.1], [2.6, 1.9, 1.9]], [0.7 * q, [-0.1, 0.9, -0.15], [2.1, 1.55, 1.7]], [2.5 * q, [0.08, 0.62, -0.1], [1.55, 1.2, 1.3]], [3.3 * q, [0.14, 0.6, -0.08], [1.6, 1.3, 1.35]], [4.7 * q, [0.25, 0.8, -0.1], [2.6, 2.0, 1.85]], [6.1 * q, [0.4, 0.78, -0.1], [3.1, 2.4, 2.1]]];
+  const TALL = SHOT.map(([t, at, from], i) => { const l = [0.3, 0.2, 0.2, 0.2, 0.5, 0.62][i]; return [t, [at[0] - l, at[1], at[2]], [from[0] + 0.15 - l * 0.6, from[1] + 0.2, from[2] + 0.5]]; });      // (a phone held upright: further back, and more of them in it)
+  const film = (c) => { Object.assign(show.close, glide(SHOT, c)); show.closeTall = glide(TALL, c); };
+  // The wheel: how far round it is, `s` seconds after they came in sight of it. Slower and slower; and their hand.
+  const free = (s) => 3.3 * s - 0.16 * s * s, turn = (t) => { const s = t + led, h = ev.touch + led, d = ev.still - ev.touch; return s < h ? free(s) : free(h) + (3.3 - 0.32 * h) * d / 2 * (1 - (1 - clamp((s - h) / d)) ** 2); };
+  let beat = null, ticks = 0;
+  Object.assign(show, { beat: 0, zoom: 1, spin: 0, run: 0 });
+  return (dt, t) => {
+    const c = kit.leading ? t - led : t; film(c); show.dim = 0.12;
+    show.spin = turn(c); if (Math.floor(show.spin / Math.PI) > ticks) { ticks++; kit.sound('bone-tick', { gain: 0.5 }); }      // (it is buckled: it catches, twice a turn)
+    if (kit.leading) { const k = clamp(t / led); come(kit, t); torch(on([first[0] + 0.2, first[1] + 0.3], beam), 0, 0.5 + 0.5 * k); show.light(beam.z - stop.z, stop.x - beam.x, 0.8 * k, 0.7); return; }
+    show.beat = t;
+    kit.place(-0.42 * over(t, ev.up - 0.05, ev.back), 0, 0);
+    kit.once('kneel', () => { beat = kit.sustain('heartbeat', { gain: 0.4 }); });
+    kit.once('crack', () => { kit.sound('atk-ground', { gain: 0.9 }); kit.sound('soil-gives', { gain: 0.5 }); });
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.7 }); });
+    if (t > kit.len() - 0.4) beat?.stop(0.5);
+    show.run = over(t, ev.crack, ev.crack + 0.4);
+    // The light: on to the wheel; what it is the front of; the crack, as it comes; and away along the line.
+    on([first[0] + 0.2, first[1] + 0.3], beam).lerp(on([show.wheel[0], show.wheel[1], show.wheel[2]], to), over(t, 0.1, ev.see + 0.1)).lerp(on([0.72, 0.28, 0.08], to), 0.6 * over(t, ev.see + 0.3, ev.kneel) * (1 - over(t, ev.kneel + 0.1, ev.touch)))
+      .lerp(on(show.near, to), over(t, ev.crack + 0.05, ev.snatch + 0.15)).lerp(on([hit[0], hit[1] - 0.15], to), over(t, ev.up, ev.back)).lerp(on([last[0], last[1] + 0.1], to), over(t, ev.back, ev.ahead)).lerp(on([5.6, 0.1], to), over(t, ev.ahead + 0.15, ev.ahead + 0.9));
+    torch(beam, 0, 1, 0.5); show.light(beam.z - stop.z, stop.x - beam.x, 0.85, 0.7);
+    kit.lit(0xd0d4dc, 0.005 * clamp(t / 0.6));
+  };
+}
+
 // A Wall of Missing Posters: along it with the light, from the oldest. The newest has folded down over itself; they lift it by its top edge and
 // press it flat. It is a picture of them. They let go as if it burned; it comes slowly down again; and they turn round, to whoever put it up.
 function findPosters(kit) {
@@ -1062,4 +1096,4 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+export const FIND_ACTS = { findTread, findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
