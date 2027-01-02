@@ -57,7 +57,7 @@ import { stampedRoad } from './clues/stampedRoad.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
-import { hoofKnock } from './clues/hoofKnock.js';
+import { hoofWall } from './clues/hoofWall.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
 
@@ -304,8 +304,8 @@ export const CLUES = {
   // CP Pavement Cracked by Footsteps: the road cracked and crushed down, a stride apart; one came down on a bicycle. Beat: a gust in its bent wheel.
   crackedPavement: stampedRoad,
 
-  // HF Hoofprints From Nowhere: four came down in the open, in a splash of mud; they go to a front door, and two are in the door. Beat: mud slides off it.
-  hoofprints: hoofKnock,
+  // HF Hoofprints From Nowhere: a line of them, as regular as any horse's; followed back, it comes down a wall. Beat: mud slides off one.
+  hoofprints: hoofWall,
 
   // WD Wards Torn Down: charms torn from the board's own doorframe, a salt line scattered across the threshold, fresh
   // letters chalked on the wall beside it in a script no one here reads. Beat: a torn charm flutters; the chalk

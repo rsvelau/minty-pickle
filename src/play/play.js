@@ -1710,7 +1710,7 @@ export function createPlay({
   function toFind(w, short) {
     const clue = discoveries.stage(clueOf(w)), a = view.actors[w.seat];
     if (!clue) return false;
-    { const roof = shell?.ceilingAt(clueOf(w).cell) ?? null, p = clue.at(0, 0); if (roof !== null) clue.show.roof = (roof - p.y - terrainHeight(p.x, p.z, { bridge: true })) / m(1); }      // (how high the ceiling is over it, metres)
+    { const roof = shell?.ceilingAt(clueOf(w).cell) ?? (clue.beyond >= 0 ? shell?.ceilingAt(clue.beyond) : null) ?? null, p = clue.at(0, 0); if (roof !== null) clue.show.roof = (roof - p.y - terrainHeight(p.x, p.z, { bridge: true })) / m(1); }      // (how high the ceiling is over it, metres)
     const full = leadOf(w.sight, short), mid = clue.at(0, clue.show.mid ?? 2), pieces = nearby(piecesNear(mid, m(6)), mid, m(6)), up = w.sight.walk === 'up', from = w.sight.walk === 'back' ? 1 : -1;
     // (Up to it they come from behind where they stop; along it, from their left, or `back` along it, from their right.)
     const stops = stopsFor(w.sight, clue.show), side = up ? clue.face : clue.face + from * Math.PI / 2;

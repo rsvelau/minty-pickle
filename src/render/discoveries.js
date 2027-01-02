@@ -443,7 +443,7 @@ export function createDiscoveries(parent, { cellToWorld, cellTop, terrainify, do
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     let ground = null;
     return {
-      show, face: yaw + Math.PI,
+      show, face: yaw + Math.PI, beyond: anim.beyond ?? -1,      // (`beyond`: the space on the other side of its edge)
       // How far the clue's ground is above the smooth land there, metres: whoever acts on it stands on that (a deep pond's spaces).
       rise(x, z) { if (!anim.pond) return 0; ground ??= groundOver(it); const p = this.at(x, z); return Math.max(0, ground(p.x, p.z) - terrainHeight(p.x, p.z)) * METERS_PER_CELL; },
       at(x, z) { const X = m(x), Z = m(z); return from.clone().add(new THREE.Vector3(X * cos + Z * sin, 0, Z * cos - X * sin)); },

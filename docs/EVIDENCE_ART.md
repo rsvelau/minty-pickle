@@ -671,18 +671,20 @@ says why each holder leaves it, so the picture can be checked against every one.
   the road gives once more: a crack runs from the crater to their knee, and stays. They get back, and their light goes along the line, past the last crater.
   One slow camera move: in, and out. Sounds: `bone-tick`, `atk-ground`, `soil-gives`, `atk-gasp`, `heartbeat`.
 
-### HF Hoofprints From Nowhere · `hoofprints` (`clues/hoofKnock.js`) · 3 sets
-*Hooves came down in the open, with no tracks leading to them, and walked to a front door. Two have struck it, at the height of a face.*
-- **Fits:** the Dullahan family (the horse); the Ankou (its cart horses); the Kelpie. A big unshod horse: no rider, no wheel ruts, no water.
-  (Not the Ushi-Oni, since 2026-12-29: ours has an ox's head on a crab's body.)
-- **Place:** right outside a front door (`frontDoor`; till 2027-01-02 within 2 spaces of one): the door is half of the picture.
-- **Picture:** in untouched ground, a splash of mud with four hooves deep in it, all come down at once. They walk from there to the door, tread the ground before it to a mess,
-  rear, and knock: two hooves in the wood, split along its grain, the paint burst off round them, mud running down. The mud takes the colour of its ground (`GROUNDS`).
-- **Wrong detail:** behind the first four there is nothing.
-- **Beat:** every 12 s a lump of the mud slides down the door and drops: it is fresh. (Nothing treads, and no print comes or goes.)
-- **Finding it:** along the prints to the door, and up it with the light. A hand to the lower dent: the mud is wet, and a lump comes away. They snatch it back, turn round, and
-  their light goes back along the prints to where they begin, over the bare ground behind, and up into the sky. One slow camera move, in and out.
-  The door may hang ajar: `show.road` says where the trail lies for someone facing its leaf. Sounds: `soil-press`, `soil-gives`, `atk-gasp`, `heartbeat`.
+### HF Hoofprints From Nowhere · `hoofprints` (`clues/hoofWall.js`) · 3 sets
+*An even line of hoofprints, as if a horse had walked away from a blank wall. It did not start there. The prints come down the wall, from the top.*
+- **The designer's (2027-01-02):** "more regular like a horse's"; "the hoofprint trail walking down the wall to meet the trail he was following". (The first version came down
+  in the open and struck a front door: dropped.)
+- **Fits:** the Dullahan family (the horse, and the coach's); the Ankou (its cart horses); the Kelpie. A big unshod horse at a walk: no rider, no wheel ruts, no water.
+- **Place:** outside, against a plain wall of a building (`outsideWall`).
+- **Picture:** one walk, one stride (`STRIDE`, `PAIR`: each hind print just behind the fore), down the wall and straight out over the space to its far edge. On the ground, thin mud
+  in the colour of its ground (`GROUNDS`), less of it the farther they go. On the wall each hoof has bitten a groove, with the mud round it running down.
+- **Wrong detail:** the wall. The stride doesn't change where it meets the ground.
+- **Beat:** every 12 s a lump of wet mud slides off a print on the wall and drops. (Nothing treads, and no print comes or goes.)
+- **Finding it:** back along the line with their light on it, to the wall. Along the foot of the wall, left and right, and back over the prints: nothing. Then up, and the prints
+  come out of the dark one after another to the top of it. A start, a step back, and they stand looking up. One slow camera move.
+  The wall is bare in the picture till the light has been there (`show.seen`); while a scene is filmed walls are higher, and the prints go on to the top (`show.roof`).
+  Sounds: `bone-tick`, `atk-gasp`, `soil-gives`, `heartbeat`.
 
 ### WD Wards Torn Down · `tornWards` · 7 sets
 *Charms torn from a doorframe, its salt line scattered. Beside it, fresh chalk letters in a script no one here can read.*

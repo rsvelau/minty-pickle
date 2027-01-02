@@ -90,8 +90,8 @@ export const OBSERVATIONS = {
     text: 'Dozens of faces going back decades. The newest is still wet with paste.' },
   CP: { label: 'Pavement Cracked by Footsteps', visual: 'crackedPavement', place: 'street',
     text: 'The road is cracked and crushed down, one stride after another, by something far too heavy. One of them came down on a bicycle.' },
-  HF: { label: 'Hoofprints From Nowhere', visual: 'hoofprints', place: 'frontDoor',
-    text: 'Hooves came down in the open, with no tracks leading to them, and walked to a front door. Two have struck it, at the height of a face.' },
+  HF: { label: 'Hoofprints From Nowhere', visual: 'hoofprints', place: 'outsideWall',
+    text: 'An even line of hoofprints, as if a horse had walked away from a blank wall. It did not start there. The prints come down the wall, from the top.' },
   WD: { label: 'Wards Torn Down', visual: 'tornWards', place: 'door',
     text: 'Charms torn from a doorframe, its salt line scattered. Beside it, fresh chalk letters in a script no one here can read.' },
 };

@@ -366,15 +366,12 @@ def find_tread():
 
 
 def find_hooves():
-    """Up to the door, their light going up it. A hand out to the lower of the two dents, and into it. It is wet: the hand back, and a look at it. Round, with their back to the door: the light down and out along the prints, as far as they go; and up, and their face with it."""
-    s = lambda lean, look, R=None, y=0.0, z=-0.02, k=0.0, L=LIT(0.06, -0.1, 0.28): _shock(stand(lean, look, y=y, z=z, R=R, L=L), k)
-    b = lambda step, lean, look, R=CHEST, y=0.0, z=-0.05, k=0.9, L=LIT(0, -0.1, 0.36): _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 24, 22, 5)), L=L, R=R), k)
-    into = lambda y, z=1.4: ((-0.15, y, z), (1, 0.05, 0), (0, 0.24, 1), (-0.5, -0.2, -1))
-    SEE = ((-0.13, 0.32, 1.26), (0.5, 0.4, 0.7), (0.2, 0.9, -0.4), (-1, 0, -0.5))
-    HIGH = ((0.2, 0.34, 1.52), (0, 0.55, 0.9), (-1, 0, 0.1), (1, 0, -0.6))
-    return [(0.0, stand(3, (16, 0), L=LOW)), (0.4, s(3, (4, 0))), (0.75, s(2, (-8, -3))), (1.05, s(5, (-4, -4), into(0.34, 1.34))), (1.4, s(8, (0, -4), into(0.5), y=0.02)), (1.55, s(9, (0, -4), into(0.53), y=0.03)), (2.0, s(11, (2, -4), into(0.53, 1.39), y=0.04, k=0.2)), (2.55, s(11, (4, -4), into(0.53, 1.38), y=0.04, k=0.4)),
-            (2.78, s(10, (4, -4), into(0.52, 1.38), y=0.03, k=0.8)), (3.0, b("L", -6, (16, -4), SEE, k=1.4)), (3.35, b("L", -4, (22, -5), SEE, k=1.1)), (3.6, b("L", -2, (8, 16), CHEST, k=1.1)), (4.0, b("R", 3, (20, 4), y=0.02, k=1.0)), (4.5, b("R", 4, (12, 0), y=0.02)),
-            (5.0, b("R", 3, (5, 0), y=0.02)), (5.35, b("R", 0, (-6, 0), L=LIT(0.01, 0.0, 0.36), k=0.9)), (5.75, b("R", -5, (-24, 0), L=HIGH, k=1.0)), (6.0, b("R", -6, (-26, 0), L=HIGH, k=1.0))]
+    """Up along the prints with the light on them, to the wall. It goes along the foot of the wall, to one side and the other, and they lean after it; over their shoulder, the way they came. Then up the wall: their head goes back after it; a start, a step away, the free hand up before them; and they stand under it, looking at the top."""
+    s = lambda lean, look, y=0.0, z=-0.03, k=0.3, turn=0, R=None, L=LIT(0.0, -0.3, 0.38): _shock(stand(lean, look, turn=turn, y=y, z=z, R=R, L=L), k)
+    b = lambda step, lean, look, y=0.0, z=-0.05, k=1.0, R=WARD(0.26, 1.2), L=LIT(0.0, -0.06, 0.4): _shock(H(P(body(lean, 0, look, loc=(0, y, z)), legs(step, 24, 22, 5)), L=L, R=R), k)
+    UPLIT = lambda dz=0.0: ((0.2, 0.36, 1.44 + dz), (0, 0.6, 0.8), (-1, 0, 0.1), (1, 0, -0.6))
+    return [(0.0, stand(4, (20, 0), L=LOW)), (0.45, s(6, (24, 6))), (0.85, s(8, (26, 10), y=0.02)), (1.35, s(8, (20, 38), turn=10, L=LIT(0.06, -0.3, 0.36))), (1.55, s(8, (20, 40), turn=10, L=LIT(0.06, -0.3, 0.36))), (2.05, s(8, (20, -30), turn=-10, L=LIT(-0.08, -0.3, 0.38))), (2.25, s(8, (20, -32), turn=-10, L=LIT(-0.08, -0.3, 0.38))),
+            (2.8, s(5, (30, 12), k=0.5)), (3.2, s(6, (28, 10), k=0.6)), (3.5, s(6, (18, 10), k=0.6)), (3.85, s(2, (0, 10), k=0.8, L=LIT(0.0, -0.1, 0.38))), (4.1, b("L", -5, (-10, 8), k=1.4)), (4.5, b("L", -6, (-20, 8), k=1.2, L=UPLIT())), (5.0, b("L", -7, (-30, 8), k=1.1, L=UPLIT(0.04))), (5.5, b("L", -7, (-32, 7), L=UPLIT(0.05))), (6.0, b("L", -7, (-32, 7), L=UPLIT(0.05)))]
 
 
 def find_posters():
@@ -425,7 +422,7 @@ CLIPS = {
     "Find_Bones": (6.0, {"see": 0.2, "feet": 0.5, "second": 1.15, "third": 1.85, "heap": 2.5, "rock": 4.1, "back": 4.5, "short": 3.5}, find_bones),
     "Find_Scorch": (6.0, {"see": 0.25, "corner": 1.15, "reach": 1.65, "touch": 2.1, "peel": 2.3, "off": 2.58, "open": 3.0, "look": 3.45, "glow": 4.5, "short": 3.5}, find_scorch),
     "Find_Tread": (6.0, {"see": 0.65, "kneel": 1.3, "touch": 2.2, "still": 2.42, "crack": 3.05, "snatch": 3.25, "up": 3.7, "back": 4.2, "ahead": 4.75, "short": 3.5}, find_tread),
-    "Find_Hooves": (6.0, {"see": 0.8, "touch": 1.5, "slip": 2.55, "snatch": 2.9, "behind": 3.45, "round": 4.0, "first": 4.45, "none": 5.1, "up": 5.7, "short": 3.5}, find_hooves),
+    "Find_Hooves": (6.0, {"wall": 0.85, "left": 1.4, "right": 2.1, "behind": 2.75, "climb": 3.5, "start": 3.95, "top": 5.1, "crumb": 5.2, "short": 3.4}, find_hooves),
     "Find_Engine": (6.0, {"look": 1.42, "turn": 1.6, "face": 2.05, "rows": 2.1, "kneel": 2.85, "slip": 3.48, "wet": 3.95, "up": 4.45, "block": 5.0, "short": 3.5}, find_engine),
     "Find_Posters": (6.0, {"turn": 0.3, "face": 0.85, "see": 0.95, "take": 1.5, "flat": 2.5, "know": 2.8, "snatch": 3.7, "fall": 3.8, "down": 4.5, "behind": 4.3, "round": 4.8, "short": 3.5}, find_posters),
     "Find_Burn": (6.0, {"see": 0.2, "touch": 0.9, "lean": 1.2, "over": 1.75, "cut": 1.72, "back": 2.5, "feet": 3.3, "flare": 4.2, "short": 3.5}, find_burn),
