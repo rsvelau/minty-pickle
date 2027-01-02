@@ -86,18 +86,18 @@ export function createBuildingDress(group) {
       }
     }
     if (def.awning) {   // striped canvas sagging a little between its ribs, scalloped along the front, on two stays
-      const n = 9, W = 2.1, top = 2.08, low = 1.78, out = 1.0, cream = '#e8dcc0';
+      const n = 9, W = 2.1, top = 2.14, low = 2.03, out = 0.85, cream = '#e8dcc0';      // (over the door and over people's heads: 2027-01-02, it hung to 1.58)
       const at = (k) => -W / 2 + (W * k) / n;
       for (let k = 0; k < n; k++) {
         const hex = k % 2 ? cream : def.awning, a = at(k), b = at(k + 1), mid = (a + b) / 2, sag = 0.03;
         quad(hex, [a, top, 0.02], [b, top, 0.02], [b, (top + low) / 2 - sag, out / 2], [a, (top + low) / 2 - sag, out / 2]);
         quad(hex, [a, (top + low) / 2 - sag, out / 2], [b, (top + low) / 2 - sag, out / 2], [b, low, out], [a, low, out]);
-        quad(hex, [a, low, out], [b, low, out], [b, low - 0.12, out + 0.01], [a, low - 0.12, out + 0.01]);
-        quad(hex, [a, low - 0.12, out + 0.01], [b, low - 0.12, out + 0.01], [mid + 0.05, low - 0.2, out + 0.01], [mid - 0.05, low - 0.2, out + 0.01]);
+        quad(hex, [a, low, out], [b, low, out], [b, low - 0.07, out + 0.01], [a, low - 0.07, out + 0.01]);
+        quad(hex, [a, low - 0.07, out + 0.01], [b, low - 0.07, out + 0.01], [mid + 0.05, low - 0.13, out + 0.01], [mid - 0.05, low - 0.13, out + 0.01]);
       }
       for (const q of [-W / 2, W / 2]) {
-        quad(def.awning, [q, top, 0.02], [q, low - 0.1, 0.02], [q, low - 0.1, out], [q, low, out]);
-        quad('#1e2022', [q, 1.5, 0.01], [q, 1.53, 0.01], [q, low, out - 0.02], [q, low - 0.03, out - 0.02]);
+        quad(def.awning, [q, top, 0.02], [q, low - 0.06, 0.02], [q, low - 0.06, out], [q, low, out]);
+        quad('#1e2022', [q, 1.7, 0.01], [q, 1.73, 0.01], [q, low, out - 0.02], [q, low - 0.03, out - 0.02]);
       }
     }
     const g = new THREE.BufferGeometry();

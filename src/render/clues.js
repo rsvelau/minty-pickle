@@ -57,6 +57,7 @@ import { stampedRoad } from './clues/stampedRoad.js';
 import { marshLights } from './clues/marshLights.js';
 import { ownerlessShadow } from './clues/ownerlessShadow.js';
 import { glassOut } from './clues/glassOut.js';
+import { hoofKnock } from './clues/hoofKnock.js';
 import { lockedClaws } from './clues/lockedClaws.js';
 import { pawprints } from './clues/pawprints.js';
 
@@ -303,26 +304,8 @@ export const CLUES = {
   // CP Pavement Cracked by Footsteps: the road cracked and crushed down, a stride apart; one came down on a bicycle. Beat: a gust in its bent wheel.
   crackedPavement: stampedRoad,
 
-  // HF Hoofprints From Nowhere: hoofprints that begin from nothing and lead to a front door. The space
-  // turns toward the nearest front door (its local +x); the prints begin from nothing and run that way. Beat: they
-  // press in again from where they begin, one after another, toward the door.
-  hoofprints: {
-    paint(g) {
-      g.strokeStyle = 'rgba(20,14,10,0.45)';
-      for (let k = 0; k < 6; k++) hoof(g, 40 + k * 36, 128 + (k % 2 ? 12 : -12), 1.6, Math.PI / 2);
-    },
-    prop(k, P) {
-      const prints = [];
-      for (let i = 0; i < 8; i++) {
-        const mat = k.own('#160f0a', { opacity: 0 });
-        prints.push(k.add(P, new THREE.TorusGeometry(0.13, 0.04, 4, 12, Math.PI * 1.4), mat, -2.6 + i * 0.75, GROUND, (i % 2 ? 0.3 : -0.3), -Math.PI / 2, 0, -Math.PI / 2 + 0.35));
-      }
-      return (t) => prints.forEach((m, i) => {
-        const a = wave(t, 8, i * 0.7, i * 0.7 + 0.2), out = wave(t, 8, 7.1, 7.8);
-        m.material.opacity = 0.95 * smooth(a) * (1 - out);
-      });
-    },
-  },
+  // HF Hoofprints From Nowhere: four came down in the open, in a splash of mud; they go to a front door, and two are in the door. Beat: mud slides off it.
+  hoofprints: hoofKnock,
 
   // WD Wards Torn Down: charms torn from the board's own doorframe, a salt line scattered across the threshold, fresh
   // letters chalked on the wall beside it in a script no one here reads. Beat: a torn charm flutters; the chalk

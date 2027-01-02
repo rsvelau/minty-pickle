@@ -29,7 +29,7 @@ test('every clue\'s place is somewhere on each of the three maps, and what leans
     for (const c of CARDS) {
       const at = grid.cells.map((_, i) => i).filter((i) => cardFits(grid, c, i));
       assert.ok(at.length > 0, `${map}: nowhere for ${name(c)} (${placeOf(c)})`);
-      if (['door', 'roomDoor', 'wall', 'corner', 'window', 'roomWindow', 'water', 'nearFrontDoor'].includes(placeOf(c))) {
+      if (['door', 'roomDoor', 'wall', 'corner', 'window', 'roomWindow', 'water', 'frontDoor', 'nearFrontDoor'].includes(placeOf(c))) {
         for (const i of at) assert.ok(anchorOf(grid, c, i), `${map}: ${name(c)} at ${i} has nothing to lean on`);
       }
     }

@@ -157,6 +157,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | SM A Dismantled Engine | approved 2027-01-02 |
 | VN A Wall of Missing Posters | approved 2027-01-02 |
 | CP Pavement Cracked by Footsteps | approved 2027-01-02 |
+| HF Hoofprints From Nowhere | built with its scene, awaiting approval |
 
 ## Palette
 
@@ -670,16 +671,18 @@ says why each holder leaves it, so the picture can be checked against every one.
   the road gives once more: a crack runs from the crater to their knee, and stays. They get back, and their light goes along the line, past the last crater.
   One slow camera move: in, and out. Sounds: `bone-tick`, `atk-ground`, `soil-gives`, `atk-gasp`, `heartbeat`.
 
-### HF Hoofprints From Nowhere · `hoofprints` · 3 sets
-*Hoofprints that begin with none leading up to them, and end at a front door.*
-- **Fits:** the Dullahan family (the horse); the Ankou (its cart horses); the Kelpie.
+### HF Hoofprints From Nowhere · `hoofprints` (`clues/hoofKnock.js`) · 3 sets
+*Hooves came down in the open, with no tracks leading to them, and walked to a front door. Two have struck it, at the height of a face.*
+- **Fits:** the Dullahan family (the horse); the Ankou (its cart horses); the Kelpie. A big unshod horse: no rider, no wheel ruts, no water.
   (Not the Ushi-Oni, since 2026-12-29: ours has an ox's head on a crab's body.)
-- **Place:** out of doors, within 2 spaces of a front door. The prints lead to it.
-- **Picture:** a line of hoofprints that starts from nothing and leads toward the nearest front door (the
-  board's, up to 2 spaces away).
-- **Wrong detail / beat:** the prints press in again from where they begin, one after another, up to the step
-  (7.5 s).
-- **Placeholder:** six arc-shaped prints fading in, one after another, toward the door.
+- **Place:** right outside a front door (`frontDoor`; till 2027-01-02 within 2 spaces of one): the door is half of the picture.
+- **Picture:** in untouched ground, a splash of mud with four hooves deep in it, all come down at once. They walk from there to the door, tread the ground before it to a mess,
+  rear, and knock: two hooves in the wood, split along its grain, the paint burst off round them, mud running down. The mud takes the colour of its ground (`GROUNDS`).
+- **Wrong detail:** behind the first four there is nothing.
+- **Beat:** every 12 s a lump of the mud slides down the door and drops: it is fresh. (Nothing treads, and no print comes or goes.)
+- **Finding it:** along the prints to the door, and up it with the light. A hand to the lower dent: the mud is wet, and a lump comes away. They snatch it back, turn round, and
+  their light goes back along the prints to where they begin, over the bare ground behind, and up into the sky. One slow camera move, in and out.
+  The door may hang ajar: `show.road` says where the trail lies for someone facing its leaf. Sounds: `soil-press`, `soil-gives`, `atk-gasp`, `heartbeat`.
 
 ### WD Wards Torn Down · `tornWards` · 7 sets
 *Charms torn from a doorframe, its salt line scattered. Beside it, fresh chalk letters in a script no one here can read.*

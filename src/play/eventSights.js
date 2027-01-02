@@ -195,6 +195,7 @@ export const SHOTS = {
   'find-bones': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 0.95, size: 1.4, ahead: 0.75, left: 0.15, over: 0.4, wide: 1.6, exposure: 1.45 },
   'find-engine': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 1.3, size: 1.9, ahead: 0.6, left: 0, over: 0.5, wide: 1.8, exposure: 1.5 },
   'find-tread': { turns: [0.9, 1.15, 0.65, 1.4, -0.9, -1.15, -0.65, -1.4], up: 1.3, size: 1.9, ahead: 0.6, left: 0, over: 0.5, wide: 1.8, exposure: 2.0 },
+  'find-hooves': { turns: [-2.5, -2.3, -2.7, -2.1, 2.5, 2.3, 2.7, 2.1], up: 1.4, size: 1.5, ahead: 0.3, left: 0, wide: 1.2, exposure: 1.9 },
   'find-posters': { turns: [-2.3, -2.5, -2.05, -2.7, 2.3, 2.5, 2.05, 2.7], up: 1.45, size: 1.12, ahead: 0.5, left: 0, exposure: 1.9 },
   'find-scorch': { turns: [-2.3, -2.5, -2.05, -2.7, 2.3, 2.5, 2.05, 2.7], up: 1.4, size: 1.6, ahead: 0.5, left: 0, exposure: 2.1 },
   'find-burn': { turns: [2.25, 2.0, 2.5, 1.75, -2.25, -2.0, -2.5, -1.75], up: 0.95, size: 1.4, ahead: 0.75, left: 0.15, over: 0.4, wide: 1.6, exposure: 1.45 },

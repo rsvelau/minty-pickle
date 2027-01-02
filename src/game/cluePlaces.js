@@ -75,6 +75,8 @@ export const PLACES = {
   street,
   // A street, or a wreck in the woods: where an engine could be.
   machine: (grid, i) => street(grid, i) || (outdoor(grid, i) && cell(grid, i).sub === 'wreckedCar'),
+  // Right outside a front door.
+  frontDoor,
   nearFrontDoor: (grid, i) => outdoor(grid, i) && near(grid, i, 2, (j) => frontDoor(grid, j)),
   // In a building, or outside against one of its walls.
   byBuilding: (grid, i) => indoor(grid, i) || (outdoor(grid, i) && hasSide(grid, i, (t) => t !== null)),
@@ -131,6 +133,7 @@ export function anchorOf(grid, card, i) {
     case 'window': case 'roomWindow': return pick(isWindow);
     case 'byBuilding': return outdoor(grid, i) ? pick((t) => t !== null) : null;
     case 'water': case 'waterOrWild': case 'softGround': return toward(grid, i, (j) => cell(grid, j).area === 'water', 3);
+    case 'frontDoor': return pick(isDoor);
     case 'nearFrontDoor': return frontDoor(grid, i) ? pick(isDoor) : toward(grid, i, (j) => frontDoor(grid, j), 2);
     default: return null;
   }

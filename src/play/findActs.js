@@ -1096,4 +1096,40 @@ function findLights(kit) {
   };
 }
 
-export const FIND_ACTS = { findTread, findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
+// Hoofprints From Nowhere: up the trail of them to the door, and up the door with the light. A hand to the lower dent: what is in it is wet, and a
+// lump of it lets go. The hand back; round; and the light goes back along the prints, to the four they begin with, over the bare road behind those, and up.
+function findHooves(kit) {
+  const { out, ev } = kit, { show, stop } = out.clue, torch = light(kit, 0.6), beam = new THREE.Vector3(), to = new THREE.Vector3(), palm = new THREE.Vector3();
+  const FLOOR = 0.12, [hx, hv] = show.hand, [, v2] = show.high, hy = hv - FLOOR, trail = (x, y, far, v) => { const [a, b] = show.road(x, far); return v.set(stop.x - a, y, stop.z - b); }, led = out.lead ?? leadOf(kit.sight, kit.short()), on = (x, y, far, v) => v.set(stop.x - x, y, stop.z - far);
+  // One move: in after them, over the prints, to the door and the hand on it; and out again the way it came, till there is nothing under it but bare ground.
+  const q = ev.snatch / 2.9, s = Math.sign(hx) || 1, K = (t, at, from) => [t * q, [at[0] * s, at[1], at[2]], [from[0] * s, from[1], from[2]]], J = (t, at, from) => [t * q, ...[at, from].map(([x, y, z]) => { const [a, b] = show.road(x * s, z); return [a, y, b]; })];     // (J: by the trail, not by the door)
+  const SHOT = [J(-led / q, [0, 0.62, 2.6], [-1.8, 2.1, 6.1]), J(0.6, [0.03, 1.02, 1.1], [-1.3, 1.8, 3.5]), K(1.9, [0.1, 1.36, 0.12], [-0.9, 1.66, 1.5]), K(2.9, [0.1, 1.33, 0.2], [-0.95, 1.68, 1.6]), J(4.6, [0, 0.72, 2.3], [-1.75, 2.05, 5.3]), J(6.1, [0, 0.6, 2.9], [-2.0, 2.35, 6.7])];
+  const TALL = SHOT.map(([t, at, [x, y, z]]) => [t, at, [x * 0.6, y + 0.15, at[2] + (z - at[2]) * 0.92]]);      // (a phone held upright: more along the line of them)
+  const film = (c) => { Object.assign(show.close, glide(SHOT, c)); show.closeTall = glide(TALL, c); };
+  let beat = null, dx = 0;
+  Object.assign(show, { beat: 0, zoom: 1, fall: 0 });
+  return (dt, t) => {
+    film(kit.leading ? t - led : t); show.dim = 0.04;
+    if (kit.leading) { const far = 2.1 - 1.2 * clamp(t / led); come(kit, t); torch(trail(0, 0.05, far, beam), 0, 0.9); show.light(0, far, 0.8); show.lightDoor(0, 1, 0); return; }
+    show.beat = t;
+    const round = over(t, ev.behind, ev.round), back = 0.3 * over(t, ev.snatch, ev.snatch + 0.4);
+    if (t > 0.3 * q && t < ev.snatch) { kit.where('R', palm); dx = Math.max(-0.3, Math.min(0.3, dx + (stop.x - hx - palm.x) * Math.min(1, dt * 7))); }
+    const way = trail(0, 0, show.land, to), goal = Math.atan2(way.x - dx, way.z + back);      // (round to the prints, by the same side always)
+    kit.place(-back, 0, (goal > 0 ? goal - 2 * Math.PI : goal) * round, true, dx);
+    kit.once('see', () => { beat = kit.sustain('heartbeat', { gain: 0.45 }); });
+    kit.once('touch', () => { kit.sound('soil-press', { gain: 0.5 }); });
+    kit.once('slip', () => { kit.sound('soil-gives', { gain: 0.45, rate: 1.2 }); });
+    kit.once('snatch', () => { kit.sound('atk-gasp', { gain: 0.8 }); });
+    if (t > kit.len() - 0.4) beat?.stop(0.5);
+    show.fall = t < ev.slip ? 0 : Math.min(1, 0.4 * clamp((t - ev.slip) / (0.45 * q)) ** 1.5 + 0.6 * clamp((t - ev.slip - 0.45 * q) / (0.4 * q)));
+    // The light: from the trodden ground up to the two of them; steady; then out along the prints, past the first, and up.
+    const up = over(t, 0.1, ev.see), far = 0.9 + 3.35 * over(t, ev.behind + 0.1, ev.first) + 1.5 * over(t, ev.first + 0.3 * q, ev.none), sky = over(t, ev.none, ev.up);
+    on(hx * 0.5 * up, 0.05 + ((hy + v2 - FLOOR) / 2 - 0.05) * up, 1.4 * (1 - up) + show.out, beam).lerp(on(hx, hy, show.out, to), over(t, ev.see, ev.touch));
+    beam.lerp(trail(0, 0.05 + 2.9 * sky, far, to), over(t, ev.behind, ev.round));
+    torch(beam, 0, 1, 0.5);
+    show.light(0, far, 0.85 * round * (1 - sky) + 0.5 * (1 - up)); show.lightDoor(hx * 0.6, hv, 0.8 * up * (1 - round));
+    kit.lit(0xd0d4dc, 0.012 * clamp(t / 0.6));
+  };
+}
+
+export const FIND_ACTS = { findHooves, findTread, findRoots, findShoe, findNobody, findSky, findBones, findBurn, findScorch, findEngine, findPosters, findHair, findLights, findPaws, findDrag, findShrine, findHollow, findMirrors, findSoil, findFlies, findKnots, findShadow, findFrost, findBarricade, findRepeat, findClaws, findGlass, findClocks, findEyes };
