@@ -157,7 +157,7 @@ clue at a time down the list, each approved before the next. The rules above sta
 | SM A Dismantled Engine | approved 2027-01-02 |
 | VN A Wall of Missing Posters | approved 2027-01-02 |
 | CP Pavement Cracked by Footsteps | approved 2027-01-02 |
-| HF Hoofprints From Nowhere | built with its scene, awaiting approval |
+| HF Hoofprints From Nowhere | approved 2027-01-02 |
 
 ## Palette
 
